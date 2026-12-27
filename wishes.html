@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>大家的願望</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1231;color:#d2d3d6;font:16px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:640px;margin:0 auto;padding:32px 16px 64px}
+h1{margin:0;font-size:24px;color:#fff}
+#info{margin:4px 0 20px;color:#a3a9c0}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:12px 0;border-top:1px solid #26305c}
+li b{color:#ffe033;font-size:18px;overflow-wrap:anywhere}
+li time{grid-column:1;color:#a3a9c0;font-size:14px}
+li a{grid-column:2;grid-row:1;color:#c4c5c8;font-size:14px;padding:6px 0}
+li.off b{color:#8d93ab}
+button{min-height:44px;padding:0 10px;border:0;background:none;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:2px solid #ffe033}
+#nav{display:flex;gap:16px;margin:0 0 12px -10px}
+</style>
+</head>
+<body>
+<main>
+<h1>大家的願望</h1>
+<p id="info" role="status">讀取中…</p>
+<div id="nav"><button id="fresh" type="button">（重新整理）</button></div>
+<ol id="list"></ol>
+<button id="more" type="button" hidden>（看更早的）</button>
+</main>
+<script>
+const WISH_DB = 'https://newyear2027-7b9ae-default-rtdb.asia-southeast1.firebasedatabase.app';
+const clean = t => [...String(t).normalize('NFC').replace(/[\p{C}\u2028\u2029]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 14).join('');
+const RUDE = /幹你|干你|操你|肏|雞掰|机掰|機掰|靠北|靠杯|婊|賤人|贱人|去死|白痴|智障|殺了|强奸|強姦|強暴|做愛|約砲|约炮|賭場|博弈|娛樂城|加賴|加line|fuck|shit|bitch|cunt|nigg|fag|porn|rape|https?:|www\.|\.com|\.tw|\.cn/i, polite = t => !RUDE.test(t.replace(/[\s._*\-]/g, '')) && !RUDE.test(t);
+const $ = id => document.getElementById(id), PAGE = 60, seen = new Set(); let oldest = '', busy = false;
+const when = new Intl.DateTimeFormat('zh-TW', {timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false});
+function row(id, w) {
+  const raw = w && typeof w.t === 'string' ? w.t : '', t = clean(raw), li = document.createElement('li'), b = document.createElement('b'), d = document.createElement('time'), a = document.createElement('a'), shown = t && polite(t);
+  b.textContent = t || '（空白）'; d.textContent = (w && Number.isFinite(w.at) ? when.format(w.at) : '') + (shown ? '' : '　網站上不會顯示'); if (!shown) li.className = 'off';
+  const u = new URL(WISH_DB).hostname.split('.')[0]; a.href = `https://console.firebase.google.com/project/${u.replace('-default-rtdb', '')}/database/${u}/data/~2Fwishes~2F${encodeURIComponent(id)}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '到後台刪除';
+  li.append(b, d, a); return li;
+}
+async function load(reset) {
+  if (busy) return; busy = true; $('info').textContent = '讀取中…';
+  try { const end = !reset && oldest ? `&endAt="${oldest}"` : '', r = await fetch(`${WISH_DB}/wishes.json?orderBy="$key"&limitToLast=${PAGE}${end}`); if (!r.ok) throw r.status;
+    const all = Object.entries(await r.json() || {}).sort((a, b) => a[0] < b[0] ? 1 : -1); if (reset) { seen.clear(); $('list').textContent = ''; oldest = ''; }
+    for (const [id, w] of all) { if (seen.has(id)) continue; seen.add(id); $('list').append(row(id, w)); oldest = id; }
+    $('more').hidden = all.length < PAGE; $('info').textContent = seen.size ? (all.length < PAGE ? `共 ${seen.size} 則，最新的在最上面` : `先列出最新的 ${seen.size} 則，更早的按最下面`) : '還沒有人寫願望';
+  } catch (e) { $('info').textContent = '讀不到願望，等一下再按重新整理'; } busy = false;
+}
+$('fresh').addEventListener('click', () => load(true)); $('more').addEventListener('click', () => load(false)); load(true);
+</script>
+</body>
+</html>
