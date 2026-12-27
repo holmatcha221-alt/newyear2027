@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>2027 砸下來了</title>
-<meta name="claude:search" content="A New Year generative art animation. The year 2026 is a soft grey blur overrun by streaming white and grey blocks of code-like symbols and garbled glyphs that decode into English New Year words such as HAPPY and FIREWORKS, with sparks of yellow, bright green and purple on charcoal, in front of a hazy block-built city skyline with Taipei 101, above a crowd of tiny block people. A 7 drops and knocks the 6 apart to make 2027, fine flowing-line fireworks burst out and the crowd cheers. Tap the numerals for more fireworks, swipe across them to part the blocks like water, type a wish and a block person in the crowd says it in a speech bubble, hear a sparkling generated music-box waltz and firework sounds, or replay the drop. Now and then a firework spells out 2027, HAPPY or NEW YEAR.">
+<meta name="claude:search" content="A New Year generative art animation. The year 2026 is a soft grey blur overrun by streaming white and grey blocks of code-like symbols and garbled glyphs that decode into English New Year words such as HAPPY and FIREWORKS, with sparks of yellow, bright green and purple on deep navy blue, in front of a hazy block-built city skyline with Taipei 101, above a crowd of tiny block people. A 7 drops and knocks the 6 apart to make 2027, fine flowing-line fireworks burst out and the crowd cheers. Tap the numerals for more fireworks, swipe across them to part the blocks like water, type a wish and a block person in the crowd says it in a speech bubble, hear a sparkling generated music-box waltz and firework sounds, or replay the drop. Now and then a firework spells out 2027, HAPPY or NEW YEAR.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;background:#1e1f21;color:#d2d3d6;font:16px/1.4 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b1231;color:#d2d3d6;font:16px/1.4 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #gl{touch-action:none;outline-offset:-6px}
 #gl:focus-visible{outline:3px solid #ffe033}
@@ -21,14 +21,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #want,#again{opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
 #want.on,#again.on{opacity:1;visibility:visible}
 #bar button:focus-visible,#wish button:focus-visible{outline:2px solid #ffe033;outline-offset:-4px}
-#wish{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 48px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));display:grid;grid-template-columns:1fr auto auto;align-items:center;background:#141517;padding:6px 4px 6px 14px}
+#wish{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 48px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));display:grid;grid-template-columns:1fr auto auto;align-items:center;background:#080d24;padding:6px 4px 6px 14px}
 #wish[hidden]{display:none}
 #wish input{min-width:0;height:44px;border:0;border-bottom:2px solid #8a8c91;border-radius:0;background:none;color:#fff;font:inherit;font-size:17px;outline:none}
 #wish input:focus{border-color:#ffe033}#wish input::placeholder{color:#9a9ca1}
 @media(max-width:519px){#wish{grid-template-columns:1fr auto auto;padding-right:14px}#wish input{grid-column:1/-1}#wish button[type=submit]{grid-column:2}}
 #tip{position:fixed;left:16px;right:16px;top:max(20px,env(safe-area-inset-top));margin:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s}
 #tip.on{opacity:1}
-#err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:#1e1f21}
+#err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:#0b1231}
 @media(prefers-reduced-motion:reduce){#want,#again,#tip{transition:none}}
 </style>
 </head>
@@ -93,7 +93,8 @@ const pBg = program('attribute vec2 k;varying vec2 v;void main(){v=vec2(k.x*.5+.
         w=mix(w,b.b>.62?vec3(.52,.53,.55):vec3(.86,.87,.89),on*mix(.45,.72,near));
         w=mix(c,w,step(f.x,.88)*step(f.y,.88)*.6+.4);c=mix(c,w,show*mix(.75,.95,near));}}
     float n=grain(vec2(0.)),m=grain(vec2(97.,41.)),q=grain(vec2(33.,201.));
-    c+=(n-.5)*.075;if(m>.965)c=mix(c,vec3(.80),.34);else if(m<.05)c=mix(c,vec3(.02),.55);else if(q>.965)c=mix(c,vec3(.50),.35);
+    c*=mix(vec3(.36,.55,1.24),vec3(.90,.97,1.12),smoothstep(.36,.72,c.g));   // 深藍夜色，亮的窗戶保持偏白
+    c+=(n-.5)*.055;if(m>.965)c=mix(c,vec3(.80),.34);else if(m<.05)c=mix(c,vec3(.02),.55);else if(q>.965)c=mix(c,vec3(.50),.35);
     gl_FragColor=vec4(c,1.);}`, ['k']);
 
 // 底色：每一格一團柔焦噴霧，疊起來就是失焦的數字
@@ -528,7 +529,7 @@ function box(x, y, ax, ay, bx, by, b0, b1, b2, b3) { if (nBox >= CAP) return; le
     boxData[o++] = x + ax * p + bx * q; boxData[o++] = y + ay * p + by * q; boxData[o++] = u; boxData[o++] = v; boxData[o++] = b0; boxData[o++] = b1; boxData[o++] = b2; boxData[o++] = b3; } }
 function flush(pr) { gl.bindBuffer(gl.ARRAY_BUFFER, bBox); gl.bufferSubData(gl.ARRAY_BUFFER, 0, boxData.subarray(0, nBox * 48)); use(pr); layout(bBox, 8, [4, 4]); common(pr);
   if (pr.u.tex) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.uniform1i(pr.u.tex, 1); } gl.drawArrays(gl.TRIANGLES, 0, nBox * 6); nBox = 0; }
-const RGB = ['#66686d', '#7b7d82', '#96989d'].map(hex);
+const RGB = ['#55608a', '#6a759c', '#8791b4'].map(hex);
 // 每一列像一行正在執行的程式，以自己的速度整格整格往左或往右推；疏密決定顯示 . : ; + x X 8 $ #
 const flowAt = (c, r) => { const s = (hash(r, 7) - .5) * 9, k = c - Math.floor(T * (calm ? 0 : 1) * (s + Math.sign(s) * 2)), run = noise2(k * .17 + r * 9.1, r * .5), tide = (Math.sin(c * .19 + T * .6) * Math.cos(r * .23 - T * .45) + Math.sin((c + r) * .11 + T * .3) * .8 + 1.8) / 3.6; return clamp((run * .62 + tide * .38 - .22) * 1.75 + (hash(k, r * 3 + 5) - .5) * .16); };
 function drawBoxes() {
