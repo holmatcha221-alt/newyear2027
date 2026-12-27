@@ -25,6 +25,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #wish[hidden]{display:none}
 #wish input{min-width:0;height:44px;border:0;border-bottom:2px solid #8a8c91;border-radius:0;background:none;color:#fff;font:inherit;font-size:17px;outline:none}
 #wish input:focus{border-color:#ffe033}#wish input::placeholder{color:#9a9ca1}
+@media(max-width:519px){#wish{grid-template-columns:1fr auto auto;padding-right:14px}#wish input{grid-column:1/-1}#wish button[type=submit]{grid-column:2}}
 #tip{position:fixed;left:16px;right:16px;top:max(20px,env(safe-area-inset-top));margin:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s}
 #tip.on{opacity:1}
 #err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:#1e1f21}
@@ -384,7 +385,7 @@ const Wall = { pool: [], fresh: [], seen: new Set(), last: '', next: 0, sent: -1
   turn() { if (state !== 'party' || T - t0 < 3 || T < this.next || !this.pool.length || says.length >= (vw < 620 ? 3 : 6)) return; const isNew = this.fresh.length > 0, t = isNew ? this.fresh[0] : pick(this.pool); if (says.some(k => k.text === t)) { if (isNew) this.fresh.shift(); this.next = T + 1; return; }
     if (speak(t, true)) { if (isNew) this.fresh.shift(); this.next = T + (isNew ? 1.6 : uni(2.5, 5)); } else this.next = T + 1; } };
 let noteTimer = 0; const note = s => { tell(s); clearTimeout(noteTimer); noteTimer = setTimeout(() => tell(''), 3500); };
-if (WISH_DB) { $('words').placeholder = '寫下願望，大家都看得到'; Wall.pull(); setInterval(() => Wall.pull(), 12000); document.addEventListener('visibilitychange', () => Wall.pull()); }
+if (WISH_DB) { $('words').placeholder = '匿名寫願望，跟大家分享'; Wall.pull(); setInterval(() => Wall.pull(), 12000); document.addEventListener('visibilitychange', () => Wall.pull()); }
 function drawSays() {
   for (let q = says.length - 1; q >= 0; q--) if (T - says[q].t > says[q].life + .7) says.splice(q, 1);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
