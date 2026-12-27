@@ -5,9 +5,28 @@
       "$id": {
         ".write": "!data.exists() && newData.exists()",
         ".validate": "newData.hasChildren(['t', 'at'])",
-        "t": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28" },
-        "at": { ".validate": "newData.val() === now" },
-        "$other": { ".validate": false }
+        "t": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28"
+        },
+        "at": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "stats": {
+      "$day": {
+        ".validate": "$day.matches(/^(all|202[6-9]-[0-1][0-9]-[0-3][0-9])$/)",
+        "open": {
+          ".write": "newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        },
+        "play": {
+          ".write": "newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        }
       }
     }
   }

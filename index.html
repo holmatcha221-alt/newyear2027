@@ -385,6 +385,11 @@ const Wall = { pool: [], fresh: [], seen: new Set(), last: '', next: 0, sent: -1
   turn() { if (state !== 'party' || T - t0 < 3 || T < this.next || !this.pool.length || says.length >= (vw < 620 ? 3 : 6)) return; const isNew = this.fresh.length > 0, t = isNew ? this.fresh[0] : pick(this.pool); if (says.some(k => k.text === t)) { if (isNew) this.fresh.shift(); this.next = T + 1; return; }
     if (speak(t, true)) { if (isNew) this.fresh.shift(); this.next = T + (isNew ? 1.6 : uni(2.5, 5)); } else this.next = T + 1; } };
 let noteTimer = 0; const note = s => { tell(s); clearTimeout(noteTimer); noteTimer = setTimeout(() => tell(''), 3500); };
+/* 匿名人數：同一個瀏覽器每天算一次、總數算一次；open＝點開，play＝點過或滑過畫面。只記數字，不記是誰 */
+const count = async what => { if (!WISH_DB) return; const day = new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+  for (const k of ['all', day]) { const key = `ny2027-${what}`, mark = k === 'all' ? key + '-all' : key; try { if (localStorage.getItem(mark) === k) continue; const r = await fetch(`${WISH_DB}/stats/${k}/${what}.json?print=silent`, {method: 'PUT', body: '{".sv":{"increment":1}}', keepalive: true}); if (r.ok) localStorage.setItem(mark, k); } catch (e) {} } };
+let played = false; addEventListener('pointerdown', e => { if (played || (e.target.closest && e.target.closest('#sound'))) return; played = true; count('play'); }, {capture: true, passive: true});
+count('open');
 if (WISH_DB) { $('words').placeholder = '匿名寫願望，跟大家分享'; Wall.pull(); setInterval(() => Wall.pull(), 12000); document.addEventListener('visibilitychange', () => Wall.pull()); }
 function drawSays() {
   for (let q = says.length - 1; q >= 0; q--) if (T - says[q].t > says[q].life + .7) says.splice(q, 1);
