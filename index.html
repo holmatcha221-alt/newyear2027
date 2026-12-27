@@ -250,7 +250,7 @@ function flower(x0, y0, x1, y1, L, t0) {
     for (let i = 0; i < n; i++) l.push(...p(i), i / n, sd, t0, up * 2.6, col, 2, ...p(i + 1), (i + 1) / n, sd, t0, up * 2.6, col, 2); }
   const o = field0(t0 + up * .95, uni(2.8, 3.8), L), N = vw < 620 ? 96 : 130, a0 = rnd() * TAU;
   for (let i = 0; i < N; i++) strand(l, x1, y1, a0 + (i + uni(-.45, .45)) / N * TAU, L * (rnd() < .3 ? uni(.4, .7) : uni(.75, 1.15)), 24, o);
-  pushLines(l); shots++; bursts.push({t: t0, x: x0, k: 0}, {t: t0 + up, x: x1, k: 2});
+  pushLines(l); shots++; bursts.push({t: t0, x: x0, k: 0, up}, {t: t0 + up, x: x1, k: 2});
 }
 // 小朵：短而密的細線
 function star(x, y, r, t0) { const l = [], o = field0(t0, uni(1.5, 2.4), r), N = 44, a0 = rnd() * TAU; o.bend *= .7; for (let i = 0; i < N; i++) strand(l, x, y, a0 + i / N * TAU, r * uni(.55, 1.1), 11, o); pushLines(l); shots++; bursts.push({t: t0, x, k: 1}); }
@@ -314,12 +314,17 @@ const Sound = (() => {
   const few = n => { const t = ac.currentTime; recent = recent.filter(v => t - v < .25); if (recent.length >= n) return false; recent.push(t); return true; };       // 同一瞬間太多聲音就略過
   // 「碰」：很短的一下，沒有尾音
   const pop = (x, vol, f) => { tone('sine', f, f * .36, .13, vol, 0, x, .003); hiss('bandpass', f * 9, f * 4, .035, vol * .5, 0, x, .002); };
+  // 「咻」：往上竄的風聲，加一絲細細的哨音，剛好在炸開前收掉
+  let flights = []; const whoosh = (x, d) => { const t = ac.currentTime, g = pan(x), sweep = (p, a, b) => { p.setValueAtTime(a, t); p.exponentialRampToValueAtTime(b, t + d); }; flights = flights.filter(v => t - v < .3); if (flights.length >= 3) return; flights.push(t);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.42, t + d * .12); g.gain.linearRampToValueAtTime(1, t + d * .7); g.gain.linearRampToValueAtTime(.0001, t + d); const n = ac.createBufferSource(), f = ac.createBiquadFilter(), o = ac.createOscillator(), q = ac.createGain(), k = uni(.88, 1.14); n.buffer = noise; n.loop = true; f.type = 'bandpass'; f.Q.value = 2.4; sweep(f.frequency, 480 * k, 3400 * k); sweep(o.frequency, 620 * k, 2300 * k); q.gain.value = .09;
+    n.connect(f); f.connect(g); o.connect(q); q.connect(g); n.start(t, rnd() * 1.5); o.start(t); n.stop(t + d + .05); o.stop(t + d + .05); };
   return {
+    rise: wrap(whoosh),
     live: () => on && ac && ac.state === 'running',
     set(v) { if (!v && !ac) return; try { if (!ac) init(); on = v; if (on) ac.resume(); out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .06); mus.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, on ? .5 : .12); } catch (e) { on = false; } },
     sleep(h) { if (ac && on) h ? ac.suspend() : ac.resume(); },
     smash: wrap(() => pop(seven.x, .9, 120)),
-    burst: wrap((x, big) => { if (few(big ? 5 : 3)) pop(x, big ? .5 : .16, big ? uni(150, 200) : uni(240, 330)); })
+    burst: wrap((x, big) => { if (few(big ? 5 : 3)) pop(x, big ? .68 : .22, big ? uni(150, 200) : uni(240, 330)); })
   };
 })();
 const bursts = [], size = () => Math.min(vw, vh) * (vw < vh ? .30 : .235);
@@ -493,7 +498,7 @@ function story(dt) {
   debris = debris.filter(k => { k.vy += vh * 2.1 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.a += k.va * dt; const f = yG + C * .3 + (k.life - 1.5) * vh * .13; if (k.y > f && k.vy > 0) { k.y = f; k.vy *= -.42; k.vx *= .6; k.va *= .5; } return T - k.t < k.life; });
   Wall.turn();
   cheer = Math.max(0, cheer - dt * (cheer > 1 ? .16 : .13)); shake = Math.max(0, shake - dt * 2.6); glow = Math.max(0, glow - dt * .8);
-  for (let i = bursts.length - 1; i >= 0; i--) if (T > bursts[i].t) { const {x, k} = bursts[i]; if (k === 2) glow = Math.min(1, glow + .3); if (k) Sound.burst(x, k === 2); bursts.splice(i, 1); }
+  for (let i = bursts.length - 1; i >= 0; i--) if (T > bursts[i].t) { const {x, k, up} = bursts[i]; if (k === 2) glow = Math.min(1, glow + .3); if (k) Sound.burst(x, k === 2); else Sound.rise(x, Math.max(.32, up - (T - bursts[i].t))); bursts.splice(i, 1); }
   if (word && T - word.t > word.hold + 2.3) word = null;
 }
 function hit(x, y) { return [...digits, seven].find(d => Math.abs(x - d.x) < (W + gap) / 2 && y > yG - H - 12 && y < yG + 24); }
