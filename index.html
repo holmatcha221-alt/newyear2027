@@ -21,11 +21,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #want,#again{opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
 #want.on,#again.on{opacity:1;visibility:visible}
 #bar button:focus-visible,#wish button:focus-visible{outline:2px solid #ffe033;outline-offset:-4px}
-#wish{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 48px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));display:grid;grid-template-columns:1fr auto auto;align-items:center;background:#080d24;padding:6px 4px 6px 14px}
+#wish{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 48px));transform:translateX(-50%);width:min(420px,calc(100% - 32px));display:grid;grid-template-columns:1fr auto auto;align-items:center;text-shadow:0 0 6px #0b1231,0 0 3px #0b1231;padding:6px 4px 6px 14px}
 #wish[hidden]{display:none}
+#wish,#wish *,#bar button{-webkit-tap-highlight-color:transparent}#wish input{-webkit-appearance:none;appearance:none;box-shadow:none}
 #wish input{min-width:0;height:44px;border:0;border-bottom:2px solid #8a8c91;border-radius:0;background:none;color:#fff;font:inherit;font-size:17px;outline:none}
 #wish input:focus{border-color:#ffe033}#wish input::placeholder{color:#9a9ca1}
 @media(max-width:519px){#wish{grid-template-columns:1fr auto auto;padding-right:14px}#wish input{grid-column:1/-1}#wish button[type=submit]{grid-column:2}}
+@media(max-height:500px){#wish{top:max(6px,env(safe-area-inset-top))}}
 #tip{position:fixed;left:16px;right:16px;top:max(20px,env(safe-area-inset-top));margin:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s}
 #tip.on{opacity:1}
 #err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:#0b1231}
