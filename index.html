@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>2027 砸下來了</title>
-<meta name="claude:search" content="A New Year generative art animation. The year 2026 is a soft grey blur overrun by streaming white and grey blocks of code-like symbols and garbled glyphs that decode into English New Year words such as HAPPY and FIREWORKS, with sparks of yellow, bright green and purple on deep navy blue, in front of a hazy block-built city skyline with Taipei 101, above a crowd of tiny block people. A 7 drops and knocks the 6 apart to make 2027, fine flowing-line fireworks burst out and the crowd cheers. Tap the numerals for more fireworks, swipe across them to part the blocks like water, type a wish and a block person in the crowd says it in a speech bubble, hear a sparkling generated music-box waltz and firework sounds, or replay the drop. Now and then a firework spells out 2027, HAPPY or NEW YEAR.">
+<meta name="claude:search" content="A New Year generative art animation. The year 2026 is a soft grey blur overrun by streaming white and grey blocks of code-like symbols and garbled glyphs that decode into English New Year words such as HAPPY and FIREWORKS, with sparks of yellow, bright green and purple on deep navy blue, in front of a hazy block-built city skyline with Taipei 101, above a crowd of tiny block people in muted colours. A 7 drops and knocks the 6 apart to make 2027, fine flowing-line fireworks burst out and the crowd cheers. Tap the numerals for more fireworks, swipe across them to part the blocks like water, type a wish and a block person in the crowd says it in a speech bubble, hear a sparkling generated music-box waltz and firework sounds, or replay the drop. Now and then a firework spells out 2027, HAPPY or NEW YEAR.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark}
@@ -138,7 +138,7 @@ const pLine = program(PX + `attribute vec4 a,b;uniform float t;uniform vec2 nud;
     al=smoothstep(head,head-.10,s)*smoothstep(tail,tail+.22,s)*(1.-smoothstep(.72,1.,l));
     al*=(.62+.38*sin(s*11.-t*5.+a.w*6.283))*(1.-.45*s);
     vec2 d=vec2(sin(t*.9+a.y*.013+a.w*2.),cos(t*.7+a.x*.012+a.w*2.))*b.w*s;gl_Position=px(a.xy+d+vec2(0.,b.w*1.6*l*l*s)+nud);}`,
-  'varying float al,k;void main(){vec3 c=k>5.5?vec3(.720,.500,1.):k>4.5?vec3(.330,1.,.450):k>3.5?vec3(1.,.890,.280):mix(vec3(.50,.51,.53),vec3(1.),clamp(k/2.6,0.,1.));gl_FragColor=vec4(c,1.)*clamp(al*1.15,0.,1.);}', ['a', 'b']);
+  'varying float al,k;void main(){vec3 c=k>6.5?vec3(1.,.230,.220):k>5.5?vec3(.720,.500,1.):k>4.5?vec3(.330,1.,.450):k>3.5?vec3(1.,.890,.280):mix(vec3(.50,.51,.53),vec3(1.),clamp(k/2.6,0.,1.));gl_FragColor=vec4(c,1.)*clamp(al*1.15,0.,1.);}', ['a', 'b']);
 
 // 煙火字：細線從中心飛到定位排成字，停一下，再隨風散掉
 const pWord = program(PX + `attribute vec4 a,b;uniform float t,hold;uniform vec2 nud;varying float al;varying vec4 k;void main(){
@@ -241,7 +241,7 @@ function strand(l, x, y, ang, len, n, o) {
     l.push(x, y, s, seed, o.t, o.life, o.k0 + (o.k1 - o.k0) * s, o.amp, X, Y, (i + 1) / n, seed, o.t, o.life, o.k0 + (o.k1 - o.k0) * (i + 1) / n, o.amp); x = X; y = Y; }
   lineEnd = Math.max(lineEnd, o.t + o.life);
 }
-const field0 = (t, life, L) => { const pop = rnd() < .42 ? 4 + Math.floor(rnd() * 3) : 0; return {t, life, f: 1.5 / L, ox: uni(0, 90), oy: uni(0, 90), bend: uni(3.2, 5.4), swirl: (rnd() < .5 ? -1 : 1) * uni(.1, 1.1), amp: L * .09, k0: pop || uni(.3, 1.4), k1: pop || uni(1.4, 2.6)}; };
+const field0 = (t, life, L) => { const pop = rnd() < .6 ? pick([4, 5, 6, 7, 7, 7]) : 0; return {t, life, f: 1.5 / L, ox: uni(0, 90), oy: uni(0, 90), bend: uni(3.2, 5.4), swirl: (rnd() < .5 ? -1 : 1) * uni(.1, 1.1), amp: L * .09, k0: pop || uni(.3, 1.4), k1: pop || uni(1.4, 2.6)}; };
 function flower(x0, y0, x1, y1, L, t0) {
   const l = [], len = Math.hypot(x1 - x0, y1 - y0), up = .3 + len / 1500, bend = uni(-.2, .2) * len, n = 26, col = uni(.4, 1.6);
   for (let j = 0; j < 9; j++) { const sd = rnd(), w = uni(-1, 1) * L * .09, p = i => { const t = i / n, m = 1 - t, q = w * Math.sin(t * Math.PI * 1.5 + sd * 2) * m; return [m * m * x0 + 2 * m * t * ((x0 + x1) / 2 + bend) + t * t * x1 + q, m * m * y0 + 2 * m * t * (y0 + y1) / 2 + t * t * y1]; };   // 升空：一束細線往上匯合
@@ -253,7 +253,7 @@ function flower(x0, y0, x1, y1, L, t0) {
 // 小朵：短而密的細線
 function star(x, y, r, t0) { const l = [], o = field0(t0, uni(1.5, 2.4), r), N = 44, a0 = rnd() * TAU; o.bend *= .7; for (let i = 0; i < N; i++) strand(l, x, y, a0 + i / N * TAU, r * uni(.55, 1.1), 11, o); pushLines(l); shots++; bursts.push({t: t0, x, k: 1}); }
 // 把一句話變成一排排細線的位置
-const bWord = buffer(new Float32Array(8)), POPS = [[1, .88, .28], [.33, 1, .45], [.74, .53, 1]]; let word = null, nextWord = 0, wordN = 0;
+const bWord = buffer(new Float32Array(8)), POPS = [[1, .88, .28], [.33, 1, .45], [.74, .53, 1], [1, .30, .28]]; let word = null, nextWord = 0, wordN = 0;
 function skyBox() { const top = 58, bot = Math.max(top + 90, yG - H - 16); return [vw / 2, (top + bot) / 2, vw * .9, bot - top]; }
 function spell(text, hold) {
   const [cx, cy, bw, bh] = skyBox(), chars = [...text], c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true}), F = 200, font = z => `700 ${z}px "PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif`; x.font = font(F);
@@ -265,7 +265,7 @@ function spell(text, hold) {
   for (let y = 0; y < h; y += gapY, row++) for (let i = 0, s = -1; i <= w; i++) { const on = i < w && px[(y * w + i) * 4 + 3] > 110; if (on && s < 0) s = i; if (s >= 0 && (!on || i - s >= seg)) { const sd = rnd(), Y = cy + (y - h / 2) / k, oy = cy + uni(-3, 3), ox = calm ? 0 : 1, X0 = cx + (s - w / 2) / k, X1 = cx + (i - w / 2) / k;
     if (i - s > 1) out.push(X0, Y, ox ? cx : X0, ox ? oy : Y, sd, 0, y / h, row, X1, Y, ox ? cx : X1, ox ? oy : Y, sd, 1, y / h, row); s = on ? i : -1; } }
   gl.bindBuffer(gl.ARRAY_BUFFER, bWord); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW);
-  word = {t: T, hold, n: out.length / 8, tint: POPS[wordN++ % 3]}; glow = 1; nextAuto = Math.max(nextAuto, T + hold + .6); nextWord = T + hold + uni(11, 16);
+  word = {t: T, hold, n: out.length / 8, tint: POPS[wordN++ % 4]}; glow = 1; nextAuto = Math.max(nextAuto, T + hold + .6); nextWord = T + hold + uni(11, 16);
   if (!calm) for (let i = 0; i < 6; i++) star(cx + (i % 2 ? 1 : -1) * bw * uni(.34, .52), cy + uni(-.5, .5) * bh, size() * uni(.12, .26), T + .1 + i * .12);
 }
 
@@ -334,9 +334,10 @@ function volley(t0) {                                                   // 2027 
 /* ── 鋸齒圈：撞擊的震波，貼在地面往外擴 ── */
 
 /* ── 人群 ── */
-const COATS = ['#7d7f85', '#95979d', '#64666c', '#6f7177', '#56585e', '#aeb0b5', '#888a90'], LEGS = ['#4a4c51', '#585a60', '#3f4146', '#66686e'], HEADS = ['#c4c5c9', '#a9abb0', '#8e9096', '#787a80', '#b6b8bc'];
+// 低飽和的衣服：每人一個色系，身上的方塊只在同色系的深淺裡變
+const COATS = [['#a87c81', '#8f686e', '#bd959a'], ['#a07a69', '#876456', '#b69282'], ['#a8996e', '#8c7f59', '#beb088'], ['#7f967b', '#687e65', '#98ad94'], ['#6c9191', '#577878', '#86a8a8'], ['#788dab', '#617591', '#93a6c1'], ['#9184a5', '#776b8a', '#aa9ebc'], ['#aba091', '#8d8375', '#c2b8aa']], LEGS = ['#4d5568', '#5e5a68', '#5a5550', '#4b5e60', '#655560'], HEADS = ['#d3b9a5', '#c2a18b', '#a98671', '#dcc7b6', '#8f7060'], BALLOONS = ['#c08a8e', '#c4b27c', '#8fae93', '#8fa5c6', '#a99bc2'];
 let people = [], cheer = 0, stop = 0;
-function person() { return {x: rnd(), dir: rnd() < .5 ? -1 : 1, v: uni(.6, 1.3), ph: rnd() * TAU, big: rnd() < .15 ? .7 : uni(.9, 1.12), coat: Math.floor(rnd() * COATS.length), leg: pick(LEGS), head: pick(HEADS), balloon: rnd() < .09, id: rnd() * 999 | 0, y: 0, vy: 0, arm: 0, lag: uni(0, .5), beat: uni(5.4, 7.6), go: 1}; }
+function person() { return {x: rnd(), dir: rnd() < .5 ? -1 : 1, v: uni(.6, 1.3), ph: rnd() * TAU, big: rnd() < .15 ? .7 : uni(.9, 1.12), coat: Math.floor(rnd() * COATS.length), leg: pick(LEGS), head: pick(HEADS), balloon: rnd() < .09 && pick(BALLOONS), id: rnd() * 999 | 0, y: 0, vy: 0, arm: 0, lag: uni(0, .5), beat: uni(5.4, 7.6), go: 1}; }
 function crowdLayout() {
   const n = Math.round(clamp(vw / 3.4, 100, 300)); while (people.length < n) people.push(person()); people.length = n;
   people.forEach((p, i) => { p.depth = (i + .5) / n; }); for (const p of people) p.px = p.px === undefined ? p.x * (vw + 80) - 40 : p.px * vw / (p.vw || vw), p.vw = vw;
@@ -347,18 +348,18 @@ const speckPat = ctx.createPattern(speck, 'repeat');
 // 方塊人：頭一塊、身體九塊、手腳各兩塊，不畫五官；身上的方塊也會慢慢換色
 function drawPerson(p, dt) {
   const u = clamp(Math.min(vw, vh) * .0082, 3.1, 5) * mix(.72, 1.25, p.depth) * p.big, s = u * 9, y0 = mix(yG + 12, vh - 66, p.depth ** 1.1), g = u * .9;
-  const local = clamp((cheer - p.lag * .35) * 1.4), say = says.find(k => k.p === p), halt = Math.max(stop, say || local > .25 ? 1 : 0), coat = say ? '#ffffff' : COATS[p.coat], near = says.some(k => T - k.t < 1.6 && Math.abs(k.p.px - p.px) < 70 && Math.abs(k.p.depth - p.depth) < .2);
+  const local = clamp((cheer - p.lag * .35) * 1.4), say = says.find(k => k.p === p), halt = Math.max(stop, say || local > .25 ? 1 : 0), coat = say ? '#ffffff' : COATS[p.coat][p.id % 3], near = says.some(k => T - k.t < 1.6 && Math.abs(k.p.px - p.px) < 70 && Math.abs(k.p.depth - p.depth) < .2);
   p.go += ((halt ? 0 : 1) - p.go) * Math.min(1, dt * 7); p.px += p.dir * p.v * s * .55 * p.go * dt; if (p.px < -s) p.px = vw + s; if (p.px > vw + s) p.px = -s; p.ph += dt * p.v * 7 * p.go;
   p.vy += s * 9.5 * dt; p.y += p.vy * dt; if (p.y > 0) { p.y = 0; p.vy = 0; if (say && T - say.t < .9 || near && rnd() < .12) p.vy = -s * uni(1.2, 1.8); else if (local > .12 && Math.sin(T * p.beat + p.lag * 20) > .1) p.vy = -s * uni(1.3, 2.7) * (.5 + .5 * local); }
   p.arm += ((local > .12 || say && T - say.t < 1.6 ? 1 : 0) - p.arm) * Math.min(1, dt * 9);
   const x = p.px, y = y0 + p.y, st = p.go > .3 ? Math.round(Math.sin(p.ph) * 1.4) * .5 : 0, sq = (c, r, col, w = 1, h = 1, lit) => { ctx.fillStyle = lit ? '#ffffff' : col; ctx.fillRect(x + (c - 1.5) * u, y - (9 - r) * u, g + (w - 1) * u, g + (h - 1) * u); };
   ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x - u * 1.8, y0 - u * .1, u * 3.6, u * .5);
   sq(.5 - st, 7, p.leg, 1, 2 - Math.max(0, st)); sq(1.5 + st, 7, p.leg, 1, 2 - Math.max(0, -st)); 
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) sq(c, 3 + r, COATS[hash(p.id + c, r + Math.floor(T * .8 + p.lag * 9)) < .28 ? (p.coat + 1 + c) % COATS.length : p.coat], 1, 1, say);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) sq(c, 3 + r, COATS[p.coat][(p.id + (hash(p.id + c, r + Math.floor(T * .8 + p.lag * 9)) < .3 ? 1 + c % 2 : 0)) % 3], 1, 1, say);
   if (p.arm > .5) { const w = Math.sin(T * p.beat * 1.15 + p.lag * 9) > 0 ? .5 : 0; for (const c of [-1, 3]) { sq(c, 2, coat); sq(c + (c < 0 ? -w : w), 1, coat); sq(c + (c < 0 ? -w : w), 0, p.head); } }
   else { sq(-1, 3.2 + st * .4, coat, 1, 2); sq(3, 3.2 - st * .4, coat, 1, 2); sq(-1, 5.2 + st * .4, p.head); sq(3, 5.2 - st * .4, p.head); }
   sq(.5, stop > 0 && local < .2 ? .8 : 1, p.head, 2, 2);
-  if (p.balloon) { const b = Math.sin(T * 1.3 + p.lag * 9) * .4; ctx.fillStyle = DARK; for (let i = 0; i < 4; i++) ctx.fillRect(x + (2 + b * i / 4) * u, y - (9.6 + i) * u, u * .22, u * .7); sq(3 + b, -4.6, WARM, 2, 3); sq(2.4 + b, -4.1, WARM, 1, 2); sq(5 + b, -4.1, WARM, 1, 2); sq(3 + b, -4.1, '#ffffff'); }
+  if (p.balloon) { const b = Math.sin(T * 1.3 + p.lag * 9) * .4; ctx.fillStyle = DARK; for (let i = 0; i < 4; i++) ctx.fillRect(x + (2 + b * i / 4) * u, y - (9.6 + i) * u, u * .22, u * .7); sq(3 + b, -4.6, p.balloon, 2, 3); sq(2.4 + b, -4.1, p.balloon, 1, 2); sq(5 + b, -4.1, p.balloon, 1, 2); sq(3 + b, -4.1, '#ffffff'); }
 }
 // 願望：人群裡有人說出來。一個字一格黃底黑字的方塊，先是亂碼，再一格一格變成字；說完一格一格消失
 const says = [], GARBLE = '#$%&@8X+?!=<>', footY = p => mix(yG + 12, vh - 66, p.depth ** 1.1);
