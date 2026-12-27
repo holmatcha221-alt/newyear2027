@@ -338,9 +338,9 @@ function volley(t0) {                                                   // 2027 
 /* ── 人群 ── */
 // 低飽和的衣服：每人一個色系，身上的方塊只在同色系的深淺裡變
 const PINK = ['#9c8488', '#85706f', '#b09a9d'], SAGE = ['#838f82', '#6e796e', '#99a497'], PLUM = ['#8b8498', '#756f82', '#a19aad'], ASH = ['#8b8d93', '#74767c', '#a3a5aa'];   // 灰粉、灰綠、灰紫為主，夾一點純灰
-const COATS = [PINK, SAGE, PLUM, PINK, SAGE, PLUM, PINK, SAGE, PLUM, ASH, ASH], LEGS = ['#4e5058', '#5b5a61', '#525a55', '#5c5357', '#565262'], HEADS = ['#c3b8b1', '#b0a49c', '#998d86', '#cdc5bf', '#857a74'], BALLOONS = ['#b48f94', '#93a591', '#a195b3', '#b5b6ba'];
+const COATS = [PINK, SAGE, PLUM, PINK, SAGE, PLUM, PINK, SAGE, PLUM, ASH, ASH], LEGS = ['#4e5058', '#5b5a61', '#525a55', '#5c5357', '#565262'], HEADS = ['#c3b8b1', '#b0a49c', '#998d86', '#cdc5bf', '#857a74'];
 let people = [], cheer = 0, stop = 0;
-function person() { return {x: rnd(), dir: rnd() < .5 ? -1 : 1, v: uni(.6, 1.3), ph: rnd() * TAU, big: rnd() < .15 ? .7 : uni(.9, 1.12), coat: Math.floor(rnd() * COATS.length), leg: pick(LEGS), head: pick(HEADS), balloon: rnd() < .09 && pick(BALLOONS), id: rnd() * 999 | 0, y: 0, vy: 0, arm: 0, lag: uni(0, .5), beat: uni(5.4, 7.6), go: 1}; }
+function person() { return {x: rnd(), dir: rnd() < .5 ? -1 : 1, v: uni(.6, 1.3), ph: rnd() * TAU, big: rnd() < .15 ? .7 : uni(.9, 1.12), coat: Math.floor(rnd() * COATS.length), leg: pick(LEGS), head: pick(HEADS), id: rnd() * 999 | 0, y: 0, vy: 0, arm: 0, lag: uni(0, .5), beat: uni(5.4, 7.6), go: 1}; }
 function crowdLayout() {
   const n = Math.round(clamp(vw / 3.4, 100, 300)); while (people.length < n) people.push(person()); people.length = n;
   people.forEach((p, i) => { p.depth = (i + .5) / n; }); for (const p of people) p.px = p.px === undefined ? p.x * (vw + 80) - 40 : p.px * vw / (p.vw || vw), p.vw = vw;
@@ -362,7 +362,6 @@ function drawPerson(p, dt) {
   if (p.arm > .5) { const w = Math.sin(T * p.beat * 1.15 + p.lag * 9) > 0 ? .5 : 0; for (const c of [-1, 3]) { sq(c, 2, coat); sq(c + (c < 0 ? -w : w), 1, coat); sq(c + (c < 0 ? -w : w), 0, p.head); } }
   else { sq(-1, 3.2 + st * .4, coat, 1, 2); sq(3, 3.2 - st * .4, coat, 1, 2); sq(-1, 5.2 + st * .4, p.head); sq(3, 5.2 - st * .4, p.head); }
   sq(.5, stop > 0 && local < .2 ? .8 : 1, p.head, 2, 2);
-  if (p.balloon) { const b = Math.sin(T * 1.3 + p.lag * 9) * .4; ctx.fillStyle = DARK; for (let i = 0; i < 4; i++) ctx.fillRect(x + (2 + b * i / 4) * u, y - (9.6 + i) * u, u * .22, u * .7); sq(3 + b, -4.6, p.balloon, 2, 3); sq(2.4 + b, -4.1, p.balloon, 1, 2); sq(5 + b, -4.1, p.balloon, 1, 2); sq(3 + b, -4.1, '#ffffff'); }
 }
 // 願望：人群裡有人說出來。一個字一格黃底黑字的方塊，先是亂碼，再一格一格變成字；說完一格一格消失
 const says = [], GARBLE = '#$%&@8X+?!=<>', footY = p => mix(yP + 12, vh - 66, p.depth ** 1.1);
