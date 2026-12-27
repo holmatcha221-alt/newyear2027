@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "wishes": {
+      ".read": "query.orderByKey && query.limitToLast <= 60",
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['t', 'at'])",
+        "t": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 28" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
