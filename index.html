@@ -241,7 +241,7 @@ function strand(l, x, y, ang, len, n, o) {
     l.push(x, y, s, seed, o.t, o.life, o.k0 + (o.k1 - o.k0) * s, o.amp, X, Y, (i + 1) / n, seed, o.t, o.life, o.k0 + (o.k1 - o.k0) * (i + 1) / n, o.amp); x = X; y = Y; }
   lineEnd = Math.max(lineEnd, o.t + o.life);
 }
-const field0 = (t, life, L) => { const pop = rnd() < .6 ? pick([4, 5, 6, 7, 7, 7]) : 0; return {t, life, f: 1.5 / L, ox: uni(0, 90), oy: uni(0, 90), bend: uni(3.2, 5.4), swirl: (rnd() < .5 ? -1 : 1) * uni(.1, 1.1), amp: L * .09, k0: pop || uni(.3, 1.4), k1: pop || uni(1.4, 2.6)}; };
+const field0 = (t, life, L) => { const pop = rnd() < .6 ? pick([4, 5, 6, 4, 5, 6, 7, 7, 7]) : 0; return {t, life, f: 1.5 / L, ox: uni(0, 90), oy: uni(0, 90), bend: uni(3.2, 5.4), swirl: (rnd() < .5 ? -1 : 1) * uni(.1, 1.1), amp: L * .09, k0: pop || uni(.3, 1.4), k1: pop || uni(1.4, 2.6)}; };
 function flower(x0, y0, x1, y1, L, t0) {
   const l = [], len = Math.hypot(x1 - x0, y1 - y0), up = .3 + len / 1500, bend = uni(-.2, .2) * len, n = 26, col = uni(.4, 1.6);
   for (let j = 0; j < 9; j++) { const sd = rnd(), w = uni(-1, 1) * L * .09, p = i => { const t = i / n, m = 1 - t, q = w * Math.sin(t * Math.PI * 1.5 + sd * 2) * m; return [m * m * x0 + 2 * m * t * ((x0 + x1) / 2 + bend) + t * t * x1 + q, m * m * y0 + 2 * m * t * (y0 + y1) / 2 + t * t * y1]; };   // 升空：一束細線往上匯合
@@ -335,7 +335,8 @@ function volley(t0) {                                                   // 2027 
 
 /* ── 人群 ── */
 // 低飽和的衣服：每人一個色系，身上的方塊只在同色系的深淺裡變
-const COATS = [['#a87c81', '#8f686e', '#bd959a'], ['#a07a69', '#876456', '#b69282'], ['#a8996e', '#8c7f59', '#beb088'], ['#7f967b', '#687e65', '#98ad94'], ['#6c9191', '#577878', '#86a8a8'], ['#788dab', '#617591', '#93a6c1'], ['#9184a5', '#776b8a', '#aa9ebc'], ['#aba091', '#8d8375', '#c2b8aa']], LEGS = ['#4d5568', '#5e5a68', '#5a5550', '#4b5e60', '#655560'], HEADS = ['#d3b9a5', '#c2a18b', '#a98671', '#dcc7b6', '#8f7060'], BALLOONS = ['#c08a8e', '#c4b27c', '#8fae93', '#8fa5c6', '#a99bc2'];
+const PINK = ['#9c8488', '#85706f', '#b09a9d'], SAGE = ['#838f82', '#6e796e', '#99a497'], PLUM = ['#8b8498', '#756f82', '#a19aad'], ASH = ['#8b8d93', '#74767c', '#a3a5aa'];   // 灰粉、灰綠、灰紫為主，夾一點純灰
+const COATS = [PINK, SAGE, PLUM, PINK, SAGE, PLUM, PINK, SAGE, PLUM, ASH, ASH], LEGS = ['#4e5058', '#5b5a61', '#525a55', '#5c5357', '#565262'], HEADS = ['#c3b8b1', '#b0a49c', '#998d86', '#cdc5bf', '#857a74'], BALLOONS = ['#b48f94', '#93a591', '#a195b3', '#b5b6ba'];
 let people = [], cheer = 0, stop = 0;
 function person() { return {x: rnd(), dir: rnd() < .5 ? -1 : 1, v: uni(.6, 1.3), ph: rnd() * TAU, big: rnd() < .15 ? .7 : uni(.9, 1.12), coat: Math.floor(rnd() * COATS.length), leg: pick(LEGS), head: pick(HEADS), balloon: rnd() < .09 && pick(BALLOONS), id: rnd() * 999 | 0, y: 0, vy: 0, arm: 0, lag: uni(0, .5), beat: uni(5.4, 7.6), go: 1}; }
 function crowdLayout() {
