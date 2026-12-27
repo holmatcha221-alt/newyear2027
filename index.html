@@ -184,7 +184,7 @@ const LUT = Float32Array.from({length: 4096}, rnd), hash = (x, y) => LUT[(Math.i
 const noise2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 const pop3 = h => 2 + Math.min(2, Math.floor(h * 3));                       // 2 黃、3 亮綠、4 紫
 const DUST = [PALE, MAIN, WARM, DEEP].map(hex);
-let vw, vh, dpr, yG, C, ROWS, W, H, R, SUB = 2, digits = [], six, seven, gap, debris = [];
+let vw, vh, dpr, yG, yP, C, ROWS, W, H, R, SUB = 2, digits = [], six, seven, gap, debris = [];
 function digit(ch, slot) {
   const face = FACE[ch].flatMap((r, i) => ROWS > 11 && REPS[ch].includes(i) ? [r, r] : [r]), blocks = [], at = Array(5 * ROWS).fill(null);
   face.forEach((row, r) => [...row].forEach((k, c) => { if (k === '#') blocks.push(at[r * 5 + c] = {c, r, word: -1, wait: uni(.4, 5), heat: 0, ox: 0, oy: 0, vx: 0, vy: 0, a: 0, va: 0}); }));
@@ -219,8 +219,8 @@ function resize() {
   if (!$('wish').hidden) return;                                      // 打字時鍵盤會改變視窗大小，先不要重排
   vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
   cv.width = cc.width = Math.round(vw * dpr); cv.height = cc.height = Math.round(vh * dpr); gl.viewport(0, 0, cv.width, cv.height);
-  const tall = vh > vw; yG = vh * (tall ? .74 : .75);
-  const rows = tall ? 13 : 11, change = rows !== ROWS; ROWS = rows; C = Math.min((vw - 20) / 22.7, vh * (tall ? .42 : .52) / ROWS); W = C * 5; H = C * ROWS; R = C * .8; gap = C * .9; SUB = C > 26 ? 3 : 2;
+  const tall = vh > vw; yG = vh * .675; yP = vh * (tall ? .75 : .76);          // yG：數字站的地面；yP：人群從這裡開始，中間留一段空地
+  const rows = tall ? 13 : 11, change = rows !== ROWS; ROWS = rows; C = Math.min((vw - 20) / 22.7, vh * (tall ? .42 : .5) / ROWS); W = C * 5; H = C * ROWS; R = C * .8; gap = C * .9; SUB = C > 26 ? 3 : 2;
   if (change && six) { const keep = state; digits = [digit(2, 0), digit(0, 1), digit(2, 2)]; six = digit(6, 3); seven = digit(7, 3); six.show = keep !== 'party'; seven.show = keep === 'party'; if (keep === 'fall') { state = 'walk'; t0 = T; } }
   [...digits, six, seven].forEach(d => d && (d.x = slotX(d.slot)));
   cityLayout(); crowdLayout();
@@ -350,7 +350,7 @@ const speck = document.createElement('canvas'); speck.width = speck.height = 160
 const speckPat = ctx.createPattern(speck, 'repeat');
 // 方塊人：頭一塊、身體九塊、手腳各兩塊，不畫五官；身上的方塊也會慢慢換色
 function drawPerson(p, dt) {
-  const u = clamp(Math.min(vw, vh) * .0082, 3.1, 5) * mix(.72, 1.25, p.depth) * p.big, s = u * 9, y0 = mix(yG + 12, vh - 66, p.depth ** 1.1), g = u * .9;
+  const u = clamp(Math.min(vw, vh) * .0082, 3.1, 5) * mix(.72, 1.25, p.depth) * p.big, s = u * 9, y0 = mix(yP + 12, vh - 66, p.depth ** 1.1), g = u * .9;
   const local = clamp((cheer - p.lag * .35) * 1.4), say = says.find(k => k.p === p), halt = Math.max(stop, say || local > .25 ? 1 : 0), coat = say ? '#ffffff' : COATS[p.coat][p.id % 3], near = says.some(k => T - k.t < 1.6 && Math.abs(k.p.px - p.px) < 70 && Math.abs(k.p.depth - p.depth) < .2);
   p.go += ((halt ? 0 : 1) - p.go) * Math.min(1, dt * 7); p.px += p.dir * p.v * s * .55 * p.go * dt; if (p.px < -s) p.px = vw + s; if (p.px > vw + s) p.px = -s; p.ph += dt * p.v * 7 * p.go;
   p.vy += s * 9.5 * dt; p.y += p.vy * dt; if (p.y > 0) { p.y = 0; p.vy = 0; if (say && T - say.t < .9 || near && rnd() < .12) p.vy = -s * uni(1.2, 1.8); else if (local > .12 && Math.sin(T * p.beat + p.lag * 20) > .1) p.vy = -s * uni(1.3, 2.7) * (.5 + .5 * local); }
@@ -365,7 +365,7 @@ function drawPerson(p, dt) {
   if (p.balloon) { const b = Math.sin(T * 1.3 + p.lag * 9) * .4; ctx.fillStyle = DARK; for (let i = 0; i < 4; i++) ctx.fillRect(x + (2 + b * i / 4) * u, y - (9.6 + i) * u, u * .22, u * .7); sq(3 + b, -4.6, p.balloon, 2, 3); sq(2.4 + b, -4.1, p.balloon, 1, 2); sq(5 + b, -4.1, p.balloon, 1, 2); sq(3 + b, -4.1, '#ffffff'); }
 }
 // 願望：人群裡有人說出來。一個字一格黃底黑字的方塊，先是亂碼，再一格一格變成字；說完一格一格消失
-const says = [], GARBLE = '#$%&@8X+?!=<>', footY = p => mix(yG + 12, vh - 66, p.depth ** 1.1);
+const says = [], GARBLE = '#$%&@8X+?!=<>', footY = p => mix(yP + 12, vh - 66, p.depth ** 1.1);
 const SAYFONT = '"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif', wides = new Map();                       // 每個字照實際寬度排，字距只留一點點
 const unit = k => { if (!wides.has(k)) { ctx.save(); ctx.font = `700 100px ${SAYFONT}`; wides.set(k, ctx.measureText(k).width / 100 * .8 + .03); ctx.restore(); } return wides.get(k); };
 function speak(text, others) {                                         // others：別人的願望，找不到空位就先不說
