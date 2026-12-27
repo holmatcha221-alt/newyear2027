@@ -389,10 +389,14 @@ const Wall = { pool: [], fresh: [], seen: new Set(), last: '', next: 0, sent: -1
     if (speak(t, true)) { if (isNew) this.fresh.shift(); this.next = T + (isNew ? 1.6 : uni(2.5, 5)); } else this.next = T + 1; } };
 let noteTimer = 0; const note = s => { tell(s); clearTimeout(noteTimer); noteTimer = setTimeout(() => tell(''), 3500); };
 /* 匿名人數：同一個瀏覽器每天算一次、總數算一次；open＝點開，play＝點過或滑過畫面。只記數字，不記是誰 */
-const count = async what => { if (!WISH_DB) return; const day = new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+// 站主用 #me 開一次，這個瀏覽器以後就不列入人數
+const isMe = () => { try { return localStorage.getItem('ny2027-me') === '1'; } catch (e) { return false; } };
+const claim = () => { if (!WISH_DB || location.hash !== '#me') return; try { localStorage.setItem('ny2027-me', '1'); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); note(isMe() ? '這個瀏覽器不會列入人數' : '這個瀏覽器記不住設定，仍會列入人數'); };
+addEventListener('hashchange', claim); setTimeout(claim, 0);
+const count = async what => { if (!WISH_DB || isMe()) return; const day = new Date(Date.now() + 288e5).toISOString().slice(0, 10);
   for (const k of ['all', day]) { const key = `ny2027-${what}`, mark = k === 'all' ? key + '-all' : key; try { if (localStorage.getItem(mark) === k) continue; const r = await fetch(`${WISH_DB}/stats/${k}/${what}.json?print=silent`, {method: 'PUT', body: '{".sv":{"increment":1}}', keepalive: true}); if (r.ok) localStorage.setItem(mark, k); } catch (e) {} } };
 let played = false; addEventListener('pointerdown', e => { if (played || (e.target.closest && e.target.closest('#sound'))) return; played = true; count('play'); }, {capture: true, passive: true});
-count('open');
+setTimeout(() => count('open'), 0);
 if (WISH_DB) { $('words').placeholder = '匿名寫願望，跟大家分享'; Wall.pull(); setInterval(() => Wall.pull(), 12000); document.addEventListener('visibilitychange', () => Wall.pull()); }
 function drawSays() {
   for (let q = says.length - 1; q >= 0; q--) if (T - says[q].t > says[q].life + .7) says.splice(q, 1);
