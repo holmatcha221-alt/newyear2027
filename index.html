@@ -367,7 +367,7 @@ const says = [], GARBLE = '#$%&@8X+?!=<>', footY = p => mix(yG + 12, vh - 66, p.
 const SAYFONT = '"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif', wides = new Map();                       // 每個字照實際寬度排，字距只留一點點
 const unit = k => { if (!wides.has(k)) { ctx.save(); ctx.font = `700 100px ${SAYFONT}`; wides.set(k, ctx.measureText(k).width / 100 * .8 + .03); ctx.restore(); } return wides.get(k); };
 function speak(text, others) {                                         // others：別人的願望，找不到空位就先不說
-  const z = clamp(vw * .036, 14, 17), all = [...text], wide = all.reduce((a, k) => a + unit(k), 0), max = Math.min(vw - 28, z * 15) / z; let lines = [all];
+  const z = clamp(vw * .042, 16, 20), all = [...text], wide = all.reduce((a, k) => a + unit(k), 0), max = Math.min(vw - 28, z * 15) / z; let lines = [all];
   if (wide > Math.min(max, 7.6)) { const cut = all.map((k, i) => i).slice(1).sort((a, b) => Math.abs(a - all.length / 2) - (all[a] === ' ' ? 3 : 0) - Math.abs(b - all.length / 2) + (all[b] === ' ' ? 3 : 0))[0]; lines = [all.slice(0, cut), all.slice(cut)]; }
   lines = lines.map(l => [...l.join('').trim()]); const w = Math.max(...lines.map(l => l.reduce((a, k) => a + unit(k), 0))) * z, h = lines.length * z;
   const roomy = p => { const u = clamp(Math.min(vw, vh) * .0082, 3.1, 5) * mix(.72, 1.25, p.depth) * p.big; return footY(p) - u * 13.6 - h > yG + 3; };                                  // 對話框要在數字下方
