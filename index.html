@@ -273,7 +273,7 @@ function spell(text, hold) {
 
 /* ── 聲音：全部當場合成，沒有音檔；預設開著。音效只在放煙火時出現，背景音樂一直輕輕地放 ── */
 const Sound = (() => {
-  let ac = null, out, bus, noise, on = false, recent = [];
+  let ac = null, out, bus, noise, on = false, open = false, recent = [];
   const pan = x => { const g = ac.createGain(); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(x / vw * 2 - 1, -1, 1) * .7; g.connect(p); p.connect(out); } else g.connect(out); return g; };
   const env = (p, t, a, peak, d) => { p.setValueAtTime(.0001, t); p.exponentialRampToValueAtTime(peak, t + a); p.exponentialRampToValueAtTime(.0001, t + a + d); };
   function tone(type, f0, f1, dur, vol, at = 0, x = vw / 2, a = .005) { const t = ac.currentTime + at, o = ac.createOscillator(), g = pan(x); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g.gain, t, a, vol, dur); o.connect(g); o.start(t); o.stop(t + a + dur + .05); }
@@ -303,7 +303,7 @@ const Sound = (() => {
   // 這個和弦能用的音階：遇到升降音時，換掉旁邊的本位音
   const scale = ch => { const c = ch.map(m => m % 12), odd = c.filter(k => [1, 3, 6, 8, 10].includes(k)); return [0, 2, 4, 5, 7, 9, 11].filter(k => !odd.some(o => o === 1 && k === 0 || o === 8 && (c.includes(5) ? k === 9 : k === 7))).concat(odd); };
   const near = (m, pcs) => { for (let d = 0; d < 7; d++) for (const s of [d, -d]) if (pcs.includes(((m + s) % 12 + 12) % 12)) return m + s; return m; };
-  function play() { if (!on || ac.state !== 'running') return; if (next < ac.currentTime) next = ac.currentTime + .08;
+  function play() { if (!on || !open || ac.state !== 'running') return; if (next < ac.currentTime) next = ac.currentTime + .08;
     for (; next < ac.currentTime + .45; next += EIGHTH, step++) { const p = step % 6, bar = Math.floor(step / 6), b = bar % 16, turn = Math.floor(bar / 16), [root, ...ch] = SONG[b], t = next + uni(0, .006), full = bar > 1, pcs = ch.map(m => m % 12);
       if (p === 0) { pluck(root, t, .40, .85, 900); ring(root - 12, t, .17, .6); strings(root, t, EIGHTH * 6, .050, 620, 0); }
       if (p === 2 || p === 4) ch.forEach((m, i) => pluck(m, t + i * .005, .085, .26, 2300, (i - 1) * .45));
@@ -320,9 +320,12 @@ const Sound = (() => {
   const pop = (x, vol, f) => { tone('sine', f, f * .36, .13, vol, 0, x, .003); hiss('bandpass', f * 9, f * 4, .035, vol * .5, 0, x, .002); };
   return {
     live: () => on && ac && ac.state === 'running',
-    set(v) { if (!v && !ac) return; try { if (!ac) init(); on = v; if (on) ac.resume(); out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .06); mus.gain.setTargetAtTime(on ? 1.04 : 0, ac.currentTime, on ? .5 : .12); } catch (e) { on = false; } },
+    set(v) { if (!v && !ac) return; try { if (!ac) init(); on = v; if (on) ac.resume(); out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .06); mus.gain.setTargetAtTime(on && open ? 1.04 : 0, ac.currentTime, on ? .5 : .12); } catch (e) { on = false; } },
     sleep(h) { if (ac && on) h ? ac.suspend() : ac.resume(); },
-    smash: wrap(() => pop(seven.x, 1.15, 185)),
+    // 7 砸碎 6 之前全部安靜；砸到的那一瞬間「碰」和音樂一起進來
+    lag: () => ac && on ? Math.min(.3, (ac.baseLatency || 0) + (ac.outputLatency || 0)) : 0,                      // 喇叭、藍牙耳機的延遲，提早這麼多送出
+    hush() { open = false; if (ac) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(0, ac.currentTime, .05); } },
+    smash() { open = true; if (!ac) return; step = 96; next = ac.currentTime + .02; if (on) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(1.04, ac.currentTime, .012); } if (on && ac.state === 'running') { pop(seven.x, 1.15, 185); play(); } },
     burst: wrap((x, big) => { if (few(big ? 5 : 3)) pop(x, big ? 1.12 : .36, big ? uni(150, 200) : uni(240, 330)); })
   };
 })();
@@ -428,7 +431,7 @@ function drawCrowd(dt) {
 const DROP = 4.6, FALL = .44, SQUASH = .3; let t0 = 0, state = 'walk', landed = false, nextAuto = 0, taps = 0, shake = 0, struck = false;
 function reset() {
   digits = [digit(2, 0), digit(0, 1), digit(2, 2)]; six = digit(6, 3); seven = digit(7, 3); seven.show = false;
-  t0 = T; state = 'walk'; landed = false; cheer = 0; stop = 0; debris = []; word = null; says.length = 0; shut();
+  t0 = T; state = 'walk'; landed = false; cheer = 0; stop = 0; debris = []; word = null; says.length = 0; bursts.length = 0; Sound.hush(); shut();
   $('again').classList.remove('on'); $('want').classList.remove('on'); tell(''); cv.setAttribute('aria-label', '2026，7 快要砸下來了，按 Enter 讓它馬上掉下來');
 }
 const tell = s => { if (s) $('tip').textContent = s; $('tip').classList.toggle('on', !!s); };
@@ -491,10 +494,9 @@ function story(dt) {
     if (s > DROP) { state = 'fall'; struck = false; t0 = T; seven.show = true; }
     seven.near = near * .5;
   }
-  if (state === 'fall') { const f = T - t0, top = H * .95; stop = 1;
+  if (state === 'fall') { const f = T - t0, top = H * .95; stop = 1; if (!struck && f >= FALL - Sound.lag()) { struck = true; Sound.smash(); }                 // 一碰到 6、方塊開始碎就出聲
     if (f < FALL) { const q = f / FALL; seven.bottom = mix(yG + 30, top, q * q); seven.sy = 1.12; seven.sx = .93; if (!calm && rnd() < .9) { const l = []; for (let i = 0; i < 16; i++) l.push(seven.x + uni(-.5, .5) * W, yG - seven.bottom - uni(.1, .95) * H, 0, uni(-30, 30), T, uni(.25, .6), uni(1.6, 4), 0, ...pick(DUST), 0); pushDots(l); } }
-    else { if (!struck) { struck = true; Sound.smash(); }                 // 一碰到 6、方塊開始碎就出聲
-      const q = clamp((f - FALL) / SQUASH), b = mix(top, 0, q); seven.bottom = b; seven.sy = 1 + .1 * (1 - q) - .06 * q; six.sy = 1 - .16 * q; six.sx = 1 + .12 * q; six.rot = 0; knock(b); if (q >= 1) land(); }
+    else { const q = clamp((f - FALL) / SQUASH), b = mix(top, 0, q); seven.bottom = b; seven.sy = 1 + .1 * (1 - q) - .06 * q; six.sy = 1 - .16 * q; six.sx = 1 + .12 * q; six.rot = 0; knock(b); if (q >= 1) land(); }
     seven.near = .5 + .5 * clamp(f / FALL);
   }
   if (state === 'party' && !calm && !word && $('wish').hidden && T > nextWord) { spell(['2027', 'HAPPY', 'NEW YEAR'][wordN % 3], 3.4); cheer = Math.max(cheer, .9); }
