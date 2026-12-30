@@ -3,7 +3,18 @@
 <head>
 <meta charset="utf-8">
 <title>2027 砸下來了</title>
-<meta name="claude:search" content="A New Year generative art animation. The year 2026 is a soft grey blur overrun by streaming white and grey blocks of code-like symbols and garbled glyphs that decode into English New Year words such as HAPPY and FIREWORKS, with sparks of yellow, bright green and purple on deep navy blue, in front of a hazy block-built city skyline with Taipei 101, above a crowd of tiny block people in muted colours. A 7 drops and knocks the 6 apart to make 2027, fine flowing-line fireworks burst out and the crowd cheers. Tap the numerals for more fireworks, swipe across them to part the blocks like water, type a wish and a block person in the crowd says it in a speech bubble, hear a sparkling generated music-box waltz and firework sounds, or replay the drop. Now and then a firework spells out 2027, HAPPY or NEW YEAR.">
+<meta name="claude:search" content="A New Year generative art animation. The year 2026 is a soft grey blur overrun by streaming white and grey blocks of code-like symbols and garbled glyphs that decode into English New Year words such as HAPPY and FIREWORKS, with sparks of yellow, bright green and purple on deep navy blue, in front of a hazy block-built city skyline with Taipei 101, above a crowd of tiny block people in muted colours. A 7 drops and knocks the 6 apart to make 2027, fine flowing-line fireworks burst out and the crowd cheers. Tap the numerals for more fireworks, swipe across them to part the blocks like water, type a wish and a block person in the crowd says it in a speech bubble, hear a sparkling generated music-box waltz and firework sounds, or replay the drop. The opening waits for a tap; a wish can be saved as a portrait picture. Now and then a firework spells out 2027, HAPPY or NEW YEAR.">
+<meta name="description" content="點一下，看 7 把 6 砸下去，再寫一個願望給大家看。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="2027 砸下來了">
+<meta property="og:description" content="點一下，看 7 把 6 砸下去，再寫一個願望給大家看。">
+<meta property="og:url" content="https://holmatcha221-alt.github.io/newyear2027/">
+<meta property="og:image" content="https://holmatcha221-alt.github.io/newyear2027/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="深藍夜空下，方塊組成的 2027、煙火和人群">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark}
@@ -30,8 +41,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media(max-height:500px){#wish{top:max(6px,env(safe-area-inset-top))}}
 #tip{position:fixed;left:16px;right:16px;top:max(20px,env(safe-area-inset-top));margin:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s}
 #tip.on{opacity:1}
+#go{position:fixed;left:0;right:0;margin:auto;width:max-content;transform:translateY(-50%);min-height:48px;padding:0 16px;border:0;background:none;color:#fff;font:inherit;font-size:20px;font-weight:700;cursor:pointer;animation:breathe 2.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+@keyframes breathe{50%{opacity:.5}}
+#go[hidden],#keep[hidden],#card[hidden]{display:none}
+#keep{position:fixed;left:0;right:0;margin:auto;width:max-content;top:max(64px,calc(env(safe-area-inset-top) + 48px));background:rgba(10,20,62,.6);padding:4px 6px}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;background:rgba(6,10,30,.94)}
+#pic{min-height:0;max-width:100%;max-height:calc(100% - 92px);-webkit-touch-callout:default}
+#hold{margin:0;font-size:14px;color:#a3a9c0}
+#keep button,#card button,#card a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;color:#fff;font:inherit;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#card [hidden]{display:none}
+#go:focus-visible,#keep button:focus-visible,#card button:focus-visible,#card a:focus-visible{outline:2px solid #ffe033;outline-offset:-4px}
+@media(max-height:500px){#keep{top:max(6px,env(safe-area-inset-top))}#hold{display:none}#pic{max-height:calc(100% - 56px)}}
 #err{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:#0b1231}
-@media(prefers-reduced-motion:reduce){#want,#again,#tip{transition:none}}
+@media(prefers-reduced-motion:reduce){#want,#again,#tip{transition:none}#go{animation:none}}
 </style>
 </head>
 <body>
@@ -39,7 +61,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <canvas id="crowd" aria-hidden="true"></canvas>
 <p id="tip" role="status"></p>
 <form id="wish" hidden autocomplete="off"><input id="words" maxlength="14" enterkeyhint="send" aria-label="你的 2027 願望，最多 14 個字" placeholder="寫下 2027 的願望"><button type="submit">（說出來）</button><button id="nope" type="button">（取消）</button></form>
+<button id="go" type="button">（點一下，迎接 2027）</button>
+<div id="keep" hidden><button id="make" type="button">（把願望存成圖片）</button><button id="skip" type="button">（不用）</button></div>
 <div id="bar"><button id="want" type="button">（寫願望）</button><button id="again" type="button">（再砸一次）</button><button id="sound" type="button" aria-label="聲音" aria-pressed="true">（<svg viewBox="2 3.4 22 17.2" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.7 5.5q6 6.5 0 13"/><path class="mute" d="M16.5 9l6 6m0-6l-6 6"/></svg>）</button></div>
+<div id="card" role="dialog" aria-modal="true" aria-label="願望圖片" hidden><img id="pic" alt=""><p id="hold"></p><div><a id="save" download="2027-wish.jpg">（儲存圖片）</a><button id="share" type="button">（分享）</button><button id="close" type="button">（關閉）</button></div></div>
 <div id="err">這個瀏覽器不支援 WebGL，看不到這件作品。請換一個瀏覽器再試。</div>
 <script>
 {
@@ -217,13 +242,13 @@ function cityLayout() {
 }
 function resize() {
   if (!$('wish').hidden) return;                                      // 打字時鍵盤會改變視窗大小，先不要重排
-  vw = innerWidth; vh = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  [vw, vh, dpr] = stage || [innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)];
   cv.width = cc.width = Math.round(vw * dpr); cv.height = cc.height = Math.round(vh * dpr); gl.viewport(0, 0, cv.width, cv.height);
   const tall = vh > vw; yG = vh * (vh < 500 ? .68 : .72); yP = vh * (tall ? .79 : .80);          // yG：數字站的地面；yP：人群從這裡開始，中間留一段空地
   const rows = tall ? 13 : 11, change = rows !== ROWS; ROWS = rows; C = Math.min((vw - 20) / 22.7, vh * (tall ? .42 : .5) / ROWS); W = C * 5; H = C * ROWS; R = C * .8; gap = C * .9; SUB = C > 26 ? 3 : 2;
   if (change && six) { const keep = state; digits = [digit(2, 0), digit(0, 1), digit(2, 2)]; six = digit(6, 3); seven = digit(7, 3); six.show = keep !== 'party'; seven.show = keep === 'party'; if (keep === 'fall') { state = 'walk'; t0 = T; } }
   [...digits, six, seven].forEach(d => d && (d.x = slotX(d.slot)));
-  cityLayout(); crowdLayout();
+  cityLayout(); crowdLayout(); if (!stage) $('go').style.top = Math.max(30, (yG - H) * .55) + 'px';
 }
 const slotX = i => vw / 2 + (i - 1.5) * (W + gap);
 
@@ -428,10 +453,10 @@ function drawCrowd(dt) {
 }
 
 /* ── 劇情 ── */
-const DROP = 4.6, FALL = .44, SQUASH = .3; let t0 = 0, state = 'walk', landed = false, nextAuto = 0, taps = 0, shake = 0, struck = false;
+const DROP = 4.6, FALL = .44, SQUASH = .3; let t0 = 0, state = 'walk', landed = false, nextAuto = 0, taps = 0, shake = 0, struck = false, waiting = true, stage = null;
 function reset() {
   digits = [digit(2, 0), digit(0, 1), digit(2, 2)]; six = digit(6, 3); seven = digit(7, 3); seven.show = false;
-  t0 = T; state = 'walk'; landed = false; cheer = 0; stop = 0; debris = []; word = null; says.length = 0; bursts.length = 0; Sound.hush(); shut();
+  t0 = T; state = 'walk'; landed = false; cheer = 0; stop = 0; debris = []; word = null; says.length = 0; bursts.length = 0; Sound.hush(); shut(); $('keep').hidden = true;
   $('again').classList.remove('on'); $('want').classList.remove('on'); tell(''); cv.setAttribute('aria-label', '2026，7 快要砸下來了，按 Enter 讓它馬上掉下來');
 }
 const tell = s => { if (s) $('tip').textContent = s; $('tip').classList.toggle('on', !!s); };
@@ -488,6 +513,7 @@ function flow(d, dt) { const f = d.f; if (!f || !f.live) return; const {n, m, x,
   if (e < .06) { f.live = false; x.fill(0); y.fill(0); u.fill(0); v.fill(0); } }
 function story(dt) {
   [...digits, six, seven].forEach(d => { labels(d); flow(d, dt / 2); flow(d, dt / 2); });
+  if (waiting) t0 = T;                                                // 開場：停在 2026，等人點一下
   const s = T - t0; [...digits, six, seven].forEach(d => { for (let i = 0; i < 2; i++) spring(d, dt / 2); });
   if (state === 'walk') {
     const near = smooth((s - DROP + 1.3) / 1.1); stop = s > DROP - .75 ? 1 : 0; six.rot = calm ? 0 : Math.sin(T * 38) * .012 * near; six.sy = 1 - .05 * near; six.sx = 1 + .03 * near;       // 6 開始發抖
@@ -508,7 +534,10 @@ function story(dt) {
   if (word && T - word.t > word.hold + 2.3) word = null;
 }
 function hit(x, y) { return [...digits, seven].find(d => Math.abs(x - d.x) < (W + gap) / 2 && y > yG - H - 12 && y < yG + 24); }
+function begin() { if (!waiting) return; waiting = false; $('go').hidden = true; t0 = T - DROP + 1.9; cv.focus({preventScroll: true}); }
+$('go').addEventListener('click', begin);
 function fire(x, y, d) {
+  if (waiting) return begin();
   if (state === 'walk') { if (T - t0 < DROP - .35) t0 = T - DROP + .35; return; } if (state !== 'party') return;
   if (d) { d.q = -.07; d.qv = 0; d.rv = uni(-1, 1); ripple(d, x, y, 1); launch(x, y, T, 1.1); if (rnd() < .6) launch(x, y, T + .16, .7);
     for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + uni(-1.4, 1.4), r = uni(.3, .8) * W; star(x + Math.cos(a) * r, y + Math.sin(a) * r, size() * uni(.12, .3), T + i * .06); }
@@ -526,12 +555,33 @@ cv.addEventListener('pointerup', e => { const p = touch.get(e.pointerId); touch.
 for (const k of ['pointercancel', 'pointerleave']) cv.addEventListener(k, e => touch.delete(e.pointerId));
 cv.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); const d = pick([...digits, seven]); fire(d.x, yG - H * uni(.4, .8), d); });
 $('again').addEventListener('click', reset);
+// 把願望存成直式圖片：借用同一個場景，用 1080×1920 重畫一格，再放上大大的願望
+let kept = '', keepTimer = 0, picURL = '';
+function offer(w) { kept = w; $('keep').hidden = false; clearTimeout(keepTimer); keepTimer = setTimeout(() => { $('keep').hidden = true; }, 15000); }
+function paint(text) {
+  const old = {digits, six, seven, word, says: says.splice(0), px: people.map(p => [p, p.px, p.y, p.vy]), n: people.length, bursts: bursts.length}, o = document.createElement('canvas'), c = o.getContext('2d');
+  try { stage = [540, 960, 2]; resize(); word = null; for (const d of [...digits, seven]) for (let i = 0; i < 40; i++) labels(d);
+    for (const [x, y, r] of [[120, 150, 150], [430, 120, 135], [280, 70, 80], [60, 330, 60], [490, 320, 70]]) { star(x, y, r, T - .75); star(x, y, r * .55, T - .6); } bursts.length = old.bursts;
+    render(); drawCrowd(0); o.width = 1080; o.height = 1920; c.drawImage(cv, 0, 0); c.drawImage(cc, 0, 0); c.scale(2, 2);
+    const all = [...text], len = l => l.reduce((a, k) => a + unit(k), 0), lines = [all]; if (len(all) > 8.2) { let cut = 1; while (len(all.slice(0, cut)) < len(all) / 2) cut++; const gap = [cut, cut - 1, cut + 1, cut - 2, cut + 2].find(i => all[i] === ' '); lines.splice(0, 1, all.slice(0, gap || cut), all.slice(gap ? gap + 1 : cut)); }
+    const z = clamp(440 / Math.max(...lines.map(len)), 30, 66), tall = z * 1.36, top = 258 - lines.length * tall / 2; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${z * .8}px ${SAYFONT}`;
+    lines.forEach((l, r) => { const w = len(l) * z + z * .6; c.fillStyle = '#ffe033'; c.fillRect(270 - w / 2, top + r * tall, w, tall + .5); }); const b = top + lines.length * tall; c.fillRect(255, b, 30, 9); c.fillRect(262, b + 9, 16, 9);
+    c.fillStyle = '#000'; lines.forEach((l, r) => { let x = 270 - len(l) * z / 2; for (const k of l) { const w = unit(k) * z; c.fillText(k, x + w / 2, top + (r + .53) * tall); x += w; } });
+    c.fillStyle = '#c4c5c8'; c.font = `700 15px ${SAYFONT}`; c.fillText('holmatcha221-alt.github.io/newyear2027', 270, 926); return o.toDataURL('image/jpeg', .9);
+  } finally { stage = null; resize(); digits = old.digits; six = old.six; seven = old.seven; [...digits, six, seven].forEach(d => { d.x = slotX(d.slot); }); word = old.word; says.push(...old.says); people = old.px.map(q => q[0]).slice(0, old.n); old.px.forEach(([p, x, y, v]) => { p.px = x; p.y = y; p.vy = v; p.vw = vw; }); crowdLayout(); render(); drawCrowd(0); }
+}
+function closeCard() { if ($('card').hidden) return; $('card').hidden = true; $('pic').removeAttribute('src'); if (picURL) URL.revokeObjectURL(picURL); picURL = ''; $('want').focus({preventScroll: true}); }
+$('skip').addEventListener('click', () => { $('keep').hidden = true; }); $('close').addEventListener('click', closeCard); addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
+$('make').addEventListener('click', () => { $('keep').hidden = true; let src; try { src = paint(kept); } catch (e) { return note('圖片做不出來，可以改用截圖'); }
+  const raw = atob(src.split(',')[1]), file = new File([Uint8Array.from(raw, k => k.charCodeAt(0))], '2027-wish.jpg', {type: 'image/jpeg'}); picURL = URL.createObjectURL(file); let can = false; try { can = !!navigator.canShare && navigator.canShare({files: [file]}); } catch (e) {}
+  $('pic').src = src; $('pic').alt = `2027 煙火和人群，上面寫著願望：${kept}`; $('save').href = picURL; $('save').hidden = !WISH_DB; $('share').hidden = !can; $('share').onclick = () => navigator.share({files: [file]}).catch(() => {});
+  $('hold').textContent = matchMedia('(pointer: coarse)').matches ? '長按圖片也可以儲存' : WISH_DB ? '' : '在圖片上按右鍵儲存'; $('card').hidden = false; ($('share').hidden ? $('close') : $('share')).focus({preventScroll: true}); });
 function shut() { if ($('wish').hidden) return; $('words').blur(); $('wish').hidden = true; resize(); }
-$('want').addEventListener('click', () => { if (!$('wish').hidden) return shut(); tell(''); $('wish').hidden = false; $('words').value = ''; $('words').focus(); });
+$('want').addEventListener('click', () => { if (!$('wish').hidden) return shut(); tell(''); $('keep').hidden = true; $('wish').hidden = false; $('words').value = ''; $('words').focus(); });
 $('nope').addEventListener('click', shut);
 $('wish').addEventListener('submit', e => { e.preventDefault(); const w = clean($('words').value); if (!w) return $('words').focus();
   if (WISH_DB && !polite(w)) return note('換一句溫和一點的願望吧'); if (WISH_DB && performance.now() - Wall.sent < 8000) return note('休息幾秒再寫下一個');
-  shut(); if (state === 'party') { Wall.sent = performance.now(); speak(w); Wall.push(w); } });
+  shut(); if (state === 'party') { Wall.sent = performance.now(); speak(w); Wall.push(w); offer(w); } });
 $('wish').addEventListener('keydown', e => { if (e.key === 'Escape' && !e.isComposing) { shut(); $('want').focus(); } });
 // 預設有聲音：瀏覽器要等人碰過畫面才准出聲，所以第一次點、碰或按鍵時就開始
 // iPhone 靜音鍵：告訴系統這是「播放音樂」，就不會被靜音；舊版 iOS 改放一段無聲音檔達到同樣效果
