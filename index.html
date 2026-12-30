@@ -264,13 +264,15 @@ function ring(buf, store, head, cap, unit, list) {                    // 環狀�
 }
 const pushDots = l => { dHead = ring(bDot, dotData, dHead, ND, SD, l); }, pushLines = l => { lHead = ring(bLines, lineData, lHead, NL / 2, 16, l); };
 let shots = 0, T = 0, glow = 0;
-// 願望的顏色：開心是粉紅或黃、平靜是天空藍或綠、不開心是紫或棕，短句用前一個、長句用後一個；可愛或有愛的一律粉紅，平靜的兩色各半；過一陣子慢慢回到深藍
+// 願望的顏色：開心是粉紅或黃、平靜是天空藍或綠、不開心是紫或棕，短句用前一個、長句用後一個；可愛或有愛的一律粉紅，說到家人朋友的一律綠，平靜的兩色各半；過一陣子慢慢回到深藍
 const NIGHT = [.36, .55, 1.24], HUES = {happy: [[4.9, 1.95, 3.2], [5.0, 3.75, .5]], calm: [[1.35, 3.5, 5.2], [.9, 2.7, 1.1]], sad: [[1.55, .72, 2.9], [1.95, 1.12, .58]]};      // 粉紅、黃｜天空藍、綠｜紫、棕
 let hue = [...NIGHT], dye = 0, mood = null, moodEnd = 0;
 const HAPPY = /開心|开心|快樂|快乐|高興|高兴|幸福|歡喜|喜歡|喜欢|喜悅|滿足|感謝|感恩|謝謝|愛|爱|熱戀|脫單|結婚|浪漫|甜|發財|发财|發大財|大發|有錢|暴富|中獎|頭獎|樂透|加薪|升職|成功|考上|上榜|錄取|畢業|實現|成真|旅行|旅遊|出國|好玩|好吃|好運|幸運|精彩|美好|美滿|順心|如意|恭喜|好起來|快好|康復|痊癒|讚|棒|贏|笑|哈哈|嘻嘻|耶|無憂|无忧|不錯|慶祝|加油|期待|happy|joy|love|luck|rich|money|fun|smile|yay|great|best|wonderful|success|win\b|dream|travel|cheer|congrat|haha|lol|awesome|good/gi;
 const SAD = /難過|难过|難受|傷心|伤心|悲|心碎|失戀|分手|離婚|孤單|孤独|孤獨|寂寞|一個人|想哭|哭|眼淚|流淚|嗚嗚|QQ|累(?!積)|疲憊|疲倦|辛苦|壓力|压力|焦慮|憂鬱|憂慮|煩|烦|痛(?!快)|苦(?!瓜|茶)|生病|病(?!好了)|失眠|失業|失敗|失去|失望|絕望|離開|再見|想念|思念|後悔|遺憾|害怕|擔心|討厭|生氣|吵架|加班|戰爭|戰亂|災|窮|沒錢|慘|糟|倒楣|倒霉|崩潰|撐不下去|無聊|對不起|\bsad|lonely|alone|cry|tired|stress|pain|hurt|sick|\bill\b|miss you|sorry|broke|lost|\blose|fail|hate|angry|afraid|worry|worries|anxi|depress|war\b|bad\b/gi;
 // 可愛或有愛的句子：不管長短都是粉紅
-const CUTE = /愛|爱|戀(?!棧)|恋|喜歡你|喜歡妳|喜欢你|想你|想妳|想見你|可愛|抱|親親|亲亲|啾|麼麼|牽手|陪|在一起|永遠|一輩子|結婚|求婚|嫁|娶|脫單|桃花|約會|浪漫|甜|寶貝|宝贝|寶寶|宝宝|小孩|孩子|女兒|兒子|家人|全家|爸|媽|妈|阿公|阿嬤|爺爺|奶奶|外婆|外公|哥哥|姊姊|姐姐|弟弟|妹妹|老公|老婆|男友|女友|男朋友|女朋友|朋友|閨蜜|情人|你們|大家|溫柔|溫暖|擁有你|謝謝你|貓|猫|喵|狗|汪|兔|小熊|熊熊|熊貓|毛孩|小鳥|小豬|企鵝|水豚|草莓|蛋糕|奶茶|布丁|糖|棉花|花花|小花|愛心|公主|仙女|天使|嘻嘻|嘿嘿|哈囉|呀|唷|啦啦|[♡♥❤💕💖💗💓💞💘😍🥰😘😻🐱🐶🐰🐻🍓🌸]|\blove|\bhug|\bkiss|\bcute|\bbab(y|ies)|\bfamily|\bfriend|\bmom|\bdad|\bcat|\bdog|\bpupp|\bkitt|\bbunny|\bsweet|\bdarling|\bhoney|\bxoxo|\bmarry|\btogether|\bcake/giu;
+const CUTE = /愛|爱|戀(?!棧)|恋|喜歡你|喜歡妳|喜欢你|想你|想妳|想見你|可愛|抱|親親|亲亲|啾|麼麼|牽手|陪|在一起|永遠|一輩子|結婚|求婚|嫁|娶|脫單|桃花|約會|浪漫|甜|寶貝|宝贝|寶寶|宝宝|老公|老婆|男友|女友|男朋友|女朋友|情人|溫柔|溫暖|擁有你|謝謝你|貓|猫|喵|狗|汪|兔|小熊|熊熊|熊貓|毛孩|小鳥|小豬|企鵝|水豚|草莓|蛋糕|奶茶|布丁|糖|棉花|花花|小花|愛心|公主|仙女|天使|嘻嘻|嘿嘿|哈囉|呀|唷|啦啦|[♡♥❤💕💖💗💓💞💘😍🥰😘😻🐱🐶🐰🐻🍓🌸]|\blove|\bhug|\bkiss|\bcute|\bbab(y|ies)|\bboyfriend|\bgirlfriend|\bcat|\bdog|\bpupp|\bkitt|\bbunny|\bsweet|\bdarling|\bhoney|\bxoxo|\bmarry|\btogether|\bcake/giu;
+// 說到家人、朋友、大家：綠
+const FOLK = /家人|全家|一家|爸|媽|妈|父母|爹|娘(?!娘)|阿公|阿嬤|阿嬷|爺爺|爷爷|奶奶|外婆|外公|哥哥|姊姊|姐姐|姊妹|姐妹|弟弟|妹妹|兄弟|女兒|女儿|兒子|儿子|小孩|孩子|家裡|親人|(^|[^男女])朋友|好友|閨蜜|同學|同事|老師|你們|妳們|我們大家|大家|所有人|每個人|\bfamily|\bfriend|\bmom|\bmum|\bdad|\bmother|\bfather|\bsister|\bbrother|\bparents|\beveryone|\beverybody/iu;
 const NOT = /(不|沒|没|無|无|別|别|勿|免|少|遠離|告別|擺脫|停止|戒掉|\bno|\bnot|n't|\bnever|\bwithout|\bless|\bstop)(要|再|會|会|有|用|想|必|需|太|很|那麼|這麼|是|能|得|了|讓|我|人|可|以|\s|more|be|so|any|feel)*$/i;
 // 「不開心」算不開心，「不要難過」「不用加班」算開心，「不要不開心」也算開心
 function feel(text) {
@@ -278,6 +280,7 @@ function feel(text) {
   hits.sort((a, b) => a[0] - b[0]); const sum = hits.reduce((a, h) => a + h[1], 0) || (hits.length ? hits[hits.length - 1][1] : 0), size = [...text].reduce((a, c) => a + (c.codePointAt(0) < 256 ? .5 : 1), 0);
   // 平靜的句子：短句太多會全擠在天空藍，所以改由文字本身決定，天空藍和綠各半，同一句永遠同色
   let mix2 = 2166136261; for (const c of text.trim()) { mix2 = Math.imul(mix2 ^ c.codePointAt(0), 16777619); mix2 ^= mix2 >>> 15; }
+  if (sum >= 0 && FOLK.test(text)) return ['calm', 1];
   return sum > 0 ? ['happy', sweet || size <= 6 ? 0 : 1] : sum < 0 ? ['sad', size <= 6 ? 0 : 1] : ['calm', mix2 >>> 7 & 1];
 }
 function wear(text) { const [m, n] = feel(text); mood = HUES[m][n]; moodEnd = T + 9; }
