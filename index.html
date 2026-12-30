@@ -265,7 +265,7 @@ function ring(buf, store, head, cap, unit, list) {                    // 環狀�
 const pushDots = l => { dHead = ring(bDot, dotData, dHead, ND, SD, l); }, pushLines = l => { lHead = ring(bLines, lineData, lHead, NL / 2, 16, l); };
 let shots = 0, T = 0, glow = 0;
 // 願望的顏色：開心是粉紅或黃、平靜是天空藍或綠、不開心是紫或棕，短句用前一個、長句用後一個；可愛或有愛的一律粉紅，說到家人朋友的一律綠，平靜的兩色各半；過一陣子慢慢回到深藍
-const NIGHT = [.36, .55, 1.24], HUES = {happy: [[4.9, 1.95, 3.2], [5.0, 3.75, .5]], calm: [[1.35, 3.5, 5.2], [.9, 2.7, 1.1]], sad: [[1.55, .72, 2.9], [1.95, 1.12, .58]]};      // 粉紅、黃｜天空藍、綠｜紫、棕
+const NIGHT = [.36, .55, 1.24], HUES = {happy: [[4.9, 1.95, 3.2], [5.0, 3.75, .5]], calm: [[1.35, 3.5, 5.2], [.9, 2.7, 1.1]], sad: [[1.95, .72, 2.75], [1.95, 1.12, .58]]};      // 粉紅、黃｜天空藍、綠｜紫、棕
 let hue = [...NIGHT], dye = 0, mood = null, moodEnd = 0;
 const HAPPY = /開心|开心|快樂|快乐|高興|高兴|幸福|歡喜|喜歡|喜欢|喜悅|滿足|感謝|感恩|謝謝|愛|爱|熱戀|脫單|結婚|浪漫|甜|發財|发财|發大財|大發|有錢|暴富|中獎|頭獎|樂透|加薪|升職|成功|考上|上榜|錄取|畢業|實現|成真|旅行|旅遊|出國|好玩|好吃|好運|幸運|精彩|美好|美滿|順心|如意|恭喜|好起來|快好|康復|痊癒|讚|棒|贏|笑|哈哈|嘻嘻|耶|無憂|无忧|不錯|慶祝|加油|期待|happy|joy|love|luck|rich|money|fun|smile|yay|great|best|wonderful|success|win\b|dream|travel|cheer|congrat|haha|lol|awesome|good/gi;
 const SAD = /難過|难过|難受|傷心|伤心|悲|心碎|失戀|分手|離婚|孤單|孤独|孤獨|寂寞|一個人|想哭|哭|眼淚|流淚|嗚嗚|QQ|累(?!積)|疲憊|疲倦|辛苦|壓力|压力|焦慮|憂鬱|憂慮|煩|烦|痛(?!快)|苦(?!瓜|茶)|生病|病(?!好了)|失眠|失業|失敗|失去|失望|絕望|離開|再見|想念|思念|後悔|遺憾|害怕|擔心|討厭|生氣|吵架|加班|戰爭|戰亂|災|窮|沒錢|慘|糟|倒楣|倒霉|崩潰|撐不下去|無聊|對不起|\bsad|lonely|alone|cry|tired|stress|pain|hurt|sick|\bill\b|miss you|sorry|broke|lost|\blose|fail|hate|angry|afraid|worry|worries|anxi|depress|war\b|bad\b/gi;
