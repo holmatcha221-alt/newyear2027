@@ -273,15 +273,17 @@ function spell(text, hold) {
 
 /* ── 聲音：全部當場合成，沒有音檔；預設開著。音效只在放煙火時出現，背景音樂一直輕輕地放 ── */
 const Sound = (() => {
-  let ac = null, out, noise, on = false, recent = [];
+  let ac = null, out, bus, noise, on = false, recent = [];
   const pan = x => { const g = ac.createGain(); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(x / vw * 2 - 1, -1, 1) * .7; g.connect(p); p.connect(out); } else g.connect(out); return g; };
   const env = (p, t, a, peak, d) => { p.setValueAtTime(.0001, t); p.exponentialRampToValueAtTime(peak, t + a); p.exponentialRampToValueAtTime(.0001, t + a + d); };
   function tone(type, f0, f1, dur, vol, at = 0, x = vw / 2, a = .005) { const t = ac.currentTime + at, o = ac.createOscillator(), g = pan(x); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g.gain, t, a, vol, dur); o.connect(g); o.start(t); o.stop(t + a + dur + .05); }
   function hiss(type, f0, f1, dur, vol, at = 0, x = vw / 2, a = .004, q = .8) { const t = ac.currentTime + at, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = pan(x); n.buffer = noise; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g.gain, t, a, vol, dur); n.connect(f); f.connect(g); n.start(t, rnd() * 1.5); n.stop(t + a + dur + .05); }
   function init() {
     ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 6; out.connect(c);
+    bus = ac.createGain(); bus.gain.value = .5; const lid = ac.createWaveShaper(), roof = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const v = (i / 2048 - 1) * 2, m = Math.abs(v); roof[i] = Math.sign(v) * (m < .7 ? m : .7 + .27 * Math.tanh((m - .7) / .27)); }      // 總音量的上限：再大聲也不破音
+    lid.curve = roof; lid.oversample = '2x'; bus.connect(lid); lid.connect(ac.destination);
     const top = ac.createWaveShaper(), curve = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const v = (i / 2048 - 1) * 3, m = Math.abs(v); curve[i] = Math.sign(v) * (m < .62 ? m : .62 + .12 * Math.tanh((m - .62) / .12)); }      // 很多朵同時炸開時壓住尖峰，不破音
-    top.curve = curve; const pre = ac.createGain(); pre.gain.value = 1.3 / 3; c.connect(pre); pre.connect(top); top.connect(ac.destination);
+    top.curve = curve; const pre = ac.createGain(); pre.gain.value = 1.3 / 3; c.connect(pre); pre.connect(top); const body = ac.createGain(); body.gain.value = 2; top.connect(body); body.connect(bus);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
     initMusic();
   }
@@ -289,7 +291,7 @@ const Sound = (() => {
   let mus, room, step = 0, next = 0, last = 76, shape = [], beats = []; const EIGHTH = .186, hz = m => 440 * 2 ** ((m - 69) / 12);
   const SONG = [[48, 60, 64, 67], [52, 59, 64, 67], [53, 60, 65, 69], [53, 60, 65, 68], [48, 60, 64, 67], [49, 61, 64, 67], [50, 62, 65, 69], [43, 59, 65, 67], [45, 60, 64, 69], [44, 59, 64, 68], [53, 60, 65, 69], [52, 60, 64, 67], [50, 60, 65, 69], [53, 60, 65, 68], [43, 60, 64, 67], [43, 59, 62, 65]];
   const RUNS = [[0, 2, 4], [0, 2, 3, 4], [0, 3, 4, 5], [0, 1, 2, 4], [0, 2, 4, 5]];
-  function initMusic() { mus = ac.createGain(); mus.gain.value = 0; mus.connect(ac.destination); room = ac.createGain(); room.connect(mus);
+  function initMusic() { mus = ac.createGain(); mus.gain.value = 0; { const even = ac.createDynamicsCompressor(), up = ac.createGain(); even.threshold.value = -20; even.knee.value = 12; even.ratio.value = 3; even.attack.value = .004; even.release.value = .18; up.gain.value = 1.23; mus.connect(even); even.connect(up); up.connect(bus); } room = ac.createGain(); room.connect(mus);
     const v = ac.createConvolver(), w = ac.createGain(), n = Math.floor(ac.sampleRate * 2.6), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const k = i / n; y += ((rnd() * 2 - 1) - y) * (.75 - .6 * k); d[i] = y * (1 - k) ** 3.2; } }      // 大廳殘響
     v.buffer = b; w.gain.value = .42; room.connect(v); v.connect(w); w.connect(mus); setInterval(play, 90); }
   const spot = p => { if (!ac.createStereoPanner) return room; const q = ac.createStereoPanner(); q.pan.value = p; q.connect(room); return q; };
@@ -320,7 +322,7 @@ const Sound = (() => {
     live: () => on && ac && ac.state === 'running',
     set(v) { if (!v && !ac) return; try { if (!ac) init(); on = v; if (on) ac.resume(); out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .06); mus.gain.setTargetAtTime(on ? 1.04 : 0, ac.currentTime, on ? .5 : .12); } catch (e) { on = false; } },
     sleep(h) { if (ac && on) h ? ac.suspend() : ac.resume(); },
-    smash: wrap(() => pop(seven.x, .9, 120)),
+    smash: wrap(() => pop(seven.x, 1.15, 185)),
     burst: wrap((x, big) => { if (few(big ? 5 : 3)) pop(x, big ? 1.12 : .36, big ? uni(150, 200) : uni(240, 330)); })
   };
 })();
@@ -382,14 +384,19 @@ function speak(text, others) {                                         // others
 const WISH_DB = 'https://newyear2027-7b9ae-default-rtdb.asia-southeast1.firebasedatabase.app';
 const clean = t => [...String(t).normalize('NFC').replace(/[\p{C}\u2028\u2029]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 14).join('');
 const RUDE = /幹你|干你|操你|肏|雞掰|机掰|機掰|靠北|靠杯|婊|賤人|贱人|去死|白痴|智障|殺了|强奸|強姦|強暴|做愛|約砲|约炮|賭場|博弈|娛樂城|加賴|加line|fuck|shit|bitch|cunt|nigg|fag|porn|rape|https?:|www\.|\.com|\.tw|\.cn/i, polite = t => !RUDE.test(t.replace(/[\s._*\-]/g, '')) && !RUDE.test(t);
-const Wall = { pool: [], fresh: [], seen: new Set(), last: '', next: 0, sent: -1e9, busy: false,
+const Wall = { mine: (() => { try { return JSON.parse(localStorage.getItem('ny2027-mine') || '[]').filter(m => m && typeof m.id === 'string' && typeof m.t === 'string').slice(-10); } catch (e) { return []; } })(), own: [], landed: -1, count: 0, pool: [],      // mine：這台裝置寫過的願望，只存在這個瀏覽器
+  keep() { try { localStorage.setItem('ny2027-mine', JSON.stringify(this.mine)); } catch (e) {} }, fresh: [], seen: new Set(), last: '', next: 0, sent: -1e9, busy: false,
   async pull() { if (!WISH_DB || this.busy || document.hidden) return; this.busy = true;
-    try { const r = await fetch(`${WISH_DB}/wishes.json?orderBy="$key"&limitToLast=60${this.last ? `&startAt="${this.last}"` : ''}`, {signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined}); if (!r.ok) throw r.status; const first = !this.last;
-      for (const [id, w] of Object.entries(await r.json() || {}).sort((a, b) => a[0] < b[0] ? -1 : 1)) { this.last = id; if (this.seen.has(id)) continue; this.seen.add(id); const t = w && typeof w.t === 'string' ? clean(w.t) : ''; if (!t || !polite(t)) continue; this.pool.push(t); if (!first) this.fresh.push(t); }
+    try { const r = await fetch(`${WISH_DB}/wishes.json?orderBy="$key"&limitToLast=60${this.last ? `&startAt="${this.last}"` : ''}`, {signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined}); if (!r.ok) throw r.status; const first = !this.last, all = await r.json() || {};
+      if (first) { const ids = Object.keys(all).sort(), n = this.mine.length; this.mine = this.mine.filter(m => m.id in all || ids.length === 60 && m.id < ids[0]); if (this.mine.length !== n) { this.keep(); this.own = this.own.filter(t => this.mine.some(m => m.t === t)); } }      // 後台刪掉的就不再說
+      for (const [id, w] of Object.entries(all).sort((a, b) => a[0] < b[0] ? -1 : 1)) { this.last = id; if (this.seen.has(id)) continue; this.seen.add(id); const t = w && typeof w.t === 'string' ? clean(w.t) : ''; if (!t || !polite(t)) continue; this.pool.push(t); if (!first) this.fresh.push(t); }
       this.pool = this.pool.slice(-80); } catch (e) {} this.busy = false; },
-  async push(t) { if (!WISH_DB) return; try { const r = await fetch(`${WISH_DB}/wishes.json`, {method: 'POST', body: JSON.stringify({t, at: {'.sv': 'timestamp'}})}); if (!r.ok) throw r.status; this.seen.add((await r.json()).name); this.pool.push(t); } catch (e) { note('願望沒有送出去，等一下再試試看'); } },
-  turn() { if (state !== 'party' || T - t0 < 3 || T < this.next || !this.pool.length || says.length >= (vw < 620 ? 3 : 6)) return; const isNew = this.fresh.length > 0, t = isNew ? this.fresh[0] : pick(this.pool); if (says.some(k => k.text === t)) { if (isNew) this.fresh.shift(); this.next = T + 1; return; }
-    if (speak(t, true)) { if (isNew) this.fresh.shift(); this.next = T + (isNew ? 1.6 : uni(2.5, 5)); } else this.next = T + 1; } };
+  async push(t) { if (!WISH_DB) return; try { const r = await fetch(`${WISH_DB}/wishes.json`, {method: 'POST', body: JSON.stringify({t, at: {'.sv': 'timestamp'}})}); if (!r.ok) throw r.status; const id = (await r.json()).name; this.seen.add(id); this.pool.push(t); this.mine = [...this.mine, {id, t}].slice(-10); this.keep(); } catch (e) { note('願望沒有送出去，等一下再試試看'); } },
+  // 順序：落地後先說自己的（最新的先），再說別人剛寫的，其餘隨機；之後每四則會再輪到一則自己的
+  turn() { if (!WISH_DB || state !== 'party') return; if (this.landed !== t0) { this.landed = t0; this.own = [...new Set(this.mine.map(m => m.t).reverse())].slice(0, 3); this.next = 0; }
+    if (T - t0 < (this.own.length ? 1.6 : 3) || T < this.next || !(this.pool.length || this.own.length) || says.length >= (vw < 620 ? 3 : 6)) return;
+    const from = this.own.length ? this.own : this.fresh.length ? this.fresh : null, t = from ? from[0] : this.mine.length && this.count % 4 === 3 ? pick(this.mine).t : pick(this.pool); if (says.some(k => k.text === t)) { if (from) from.shift(); else this.count++; this.next = T + 1; return; }
+    if (speak(t, true)) { if (from) from.shift(); else this.count++; this.next = T + (from ? 1.6 : uni(2.5, 5)); } else this.next = T + (this.own.length ? .3 : 1); } };
 let noteTimer = 0; const note = s => { tell(s); clearTimeout(noteTimer); noteTimer = setTimeout(() => tell(''), 3500); };
 /* 匿名人數：同一個瀏覽器每天算一次、總數算一次；open＝點開，play＝點過或滑過畫面。只記數字，不記是誰 */
 // 站主用 #me 開一次，這個瀏覽器以後就不列入人數
@@ -418,7 +425,7 @@ function drawCrowd(dt) {
 }
 
 /* ── 劇情 ── */
-const DROP = 4.6, FALL = .44, SQUASH = .3; let t0 = 0, state = 'walk', landed = false, nextAuto = 0, taps = 0, shake = 0;
+const DROP = 4.6, FALL = .44, SQUASH = .3; let t0 = 0, state = 'walk', landed = false, nextAuto = 0, taps = 0, shake = 0, struck = false;
 function reset() {
   digits = [digit(2, 0), digit(0, 1), digit(2, 2)]; six = digit(6, 3); seven = digit(7, 3); seven.show = false;
   t0 = T; state = 'walk'; landed = false; cheer = 0; stop = 0; debris = []; word = null; says.length = 0; shut();
@@ -431,7 +438,7 @@ function knock(b) { six.blocks = six.blocks.filter(k => { const y = (ROWS - k.r 
 // 從一點往外推開方塊，順便翻成新的字
 function ripple(d, x, y, f) { d.blocks.forEach(b => { const bx = d.x + (b.c + .5) * C - W / 2, by = yG - (ROWS - b.r - .5) * C, dx = bx - x, dy = by - y, l = Math.hypot(dx, dy) + C * .4, k = f * C * 60 * Math.exp(-l / (C * 7)); b.vx += dx / l * k; b.vy += dy / l * k; b.va += uni(-9, 9) * f; b.heat = Math.max(b.heat, 1.4 * Math.exp(-l / (C * 5))); }); }
 function land() {
-  landed = true; state = 'party'; t0 = T; knock(-1); six.show = false; seven.show = true; seven.bottom = 0; seven.q = -.2; seven.qv = 0; shake = calm ? 0 : 1; glow = 1; Sound.smash(); nextWord = T + 9;
+  landed = true; state = 'party'; t0 = T; knock(-1); six.show = false; seven.show = true; seven.bottom = 0; seven.q = -.2; seven.qv = 0; shake = calm ? 0 : 1; glow = 1; nextWord = T + 9;
   digits.forEach((d, i) => { d.hv = -vh * (.28 + .16 * i); d.rv = uni(-1, 1) * (.7 + i * .5); d.q = -.05 * i; });
   const l = [];
   for (let i = 0; i < 520; i++) { const a = uni(0, 1) ** 1.6 * 1.2, v = uni(120, 560) * (vw < 620 ? .72 : 1), k = rnd() < .5 ? -1 : 1; l.push(seven.x + uni(-.5, .5) * W, yG - uni(0, C), k * v * Math.cos(a) * 1.5, -v * Math.sin(a) * 1.5, T + uni(0, .05), uni(.6, 1.4), uni(1.8, 5), 620, ...pick(DUST), 0); }
@@ -481,12 +488,13 @@ function story(dt) {
   const s = T - t0; [...digits, six, seven].forEach(d => { for (let i = 0; i < 2; i++) spring(d, dt / 2); });
   if (state === 'walk') {
     const near = smooth((s - DROP + 1.3) / 1.1); stop = s > DROP - .75 ? 1 : 0; six.rot = calm ? 0 : Math.sin(T * 38) * .012 * near; six.sy = 1 - .05 * near; six.sx = 1 + .03 * near;       // 6 開始發抖
-    if (s > DROP) { state = 'fall'; t0 = T; seven.show = true; }
+    if (s > DROP) { state = 'fall'; struck = false; t0 = T; seven.show = true; }
     seven.near = near * .5;
   }
   if (state === 'fall') { const f = T - t0, top = H * .95; stop = 1;
     if (f < FALL) { const q = f / FALL; seven.bottom = mix(yG + 30, top, q * q); seven.sy = 1.12; seven.sx = .93; if (!calm && rnd() < .9) { const l = []; for (let i = 0; i < 16; i++) l.push(seven.x + uni(-.5, .5) * W, yG - seven.bottom - uni(.1, .95) * H, 0, uni(-30, 30), T, uni(.25, .6), uni(1.6, 4), 0, ...pick(DUST), 0); pushDots(l); } }
-    else { const q = clamp((f - FALL) / SQUASH), b = mix(top, 0, q); seven.bottom = b; seven.sy = 1 + .1 * (1 - q) - .06 * q; six.sy = 1 - .16 * q; six.sx = 1 + .12 * q; six.rot = 0; knock(b); if (q >= 1) land(); }
+    else { if (!struck) { struck = true; Sound.smash(); }                 // 一碰到 6、方塊開始碎就出聲
+      const q = clamp((f - FALL) / SQUASH), b = mix(top, 0, q); seven.bottom = b; seven.sy = 1 + .1 * (1 - q) - .06 * q; six.sy = 1 - .16 * q; six.sx = 1 + .12 * q; six.rot = 0; knock(b); if (q >= 1) land(); }
     seven.near = .5 + .5 * clamp(f / FALL);
   }
   if (state === 'party' && !calm && !word && $('wish').hidden && T > nextWord) { spell(['2027', 'HAPPY', 'NEW YEAR'][wordN % 3], 3.4); cheer = Math.max(cheer, .9); }
