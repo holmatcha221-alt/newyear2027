@@ -280,8 +280,8 @@ const Sound = (() => {
   function hiss(type, f0, f1, dur, vol, at = 0, x = vw / 2, a = .004, q = .8) { const t = ac.currentTime + at, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = pan(x); n.buffer = noise; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g.gain, t, a, vol, dur); n.connect(f); f.connect(g); n.start(t, rnd() * 1.5); n.stop(t + a + dur + .05); }
   function init() {
     ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 6; out.connect(c);
-    const top = ac.createWaveShaper(), curve = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const v = (i / 2048 - 1) * 3, m = Math.abs(v); curve[i] = Math.sign(v) * (m < .5 ? m : .5 + .24 * Math.tanh((m - .5) / .24)); }      // 很多朵同時炸開時壓住尖峰，不破音
-    top.curve = curve; const pre = ac.createGain(); pre.gain.value = 1 / 3; c.connect(pre); pre.connect(top); top.connect(ac.destination);
+    const top = ac.createWaveShaper(), curve = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const v = (i / 2048 - 1) * 3, m = Math.abs(v); curve[i] = Math.sign(v) * (m < .62 ? m : .62 + .12 * Math.tanh((m - .62) / .12)); }      // 很多朵同時炸開時壓住尖峰，不破音
+    top.curve = curve; const pre = ac.createGain(); pre.gain.value = 1.3 / 3; c.connect(pre); pre.connect(top); top.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
     initMusic();
   }
@@ -318,7 +318,7 @@ const Sound = (() => {
   const pop = (x, vol, f) => { tone('sine', f, f * .36, .13, vol, 0, x, .003); hiss('bandpass', f * 9, f * 4, .035, vol * .5, 0, x, .002); };
   return {
     live: () => on && ac && ac.state === 'running',
-    set(v) { if (!v && !ac) return; try { if (!ac) init(); on = v; if (on) ac.resume(); out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .06); mus.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, on ? .5 : .12); } catch (e) { on = false; } },
+    set(v) { if (!v && !ac) return; try { if (!ac) init(); on = v; if (on) ac.resume(); out.gain.setTargetAtTime(on ? .55 : 0, ac.currentTime, .06); mus.gain.setTargetAtTime(on ? 1.04 : 0, ac.currentTime, on ? .5 : .12); } catch (e) { on = false; } },
     sleep(h) { if (ac && on) h ? ac.suspend() : ac.resume(); },
     smash: wrap(() => pop(seven.x, .9, 120)),
     burst: wrap((x, big) => { if (few(big ? 5 : 3)) pop(x, big ? 1.12 : .36, big ? uni(150, 200) : uni(240, 330)); })
