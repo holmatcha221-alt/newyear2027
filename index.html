@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>2027 砸下來了</title>
-<meta name="claude:search" content="A New Year generative art animation. The year 2026 is a soft grey blur overrun by streaming white and grey blocks of code-like symbols and garbled glyphs that decode into English New Year words such as HAPPY and FIREWORKS, with sparks of yellow, bright green and purple on deep navy blue, in front of a hazy block-built city skyline with Taipei 101, above a crowd of tiny block people in muted colours. A 7 drops and knocks the 6 apart to make 2027, fine flowing-line fireworks burst out and the crowd cheers. Tap the numerals for more fireworks, swipe across them to part the blocks like water, type a wish and a block person in the crowd says it in a speech bubble, hear a sparkling generated music-box waltz and firework sounds, or replay the drop. The opening waits for a tap; a wish can be saved as a portrait picture. Now and then a firework spells out 2027, HAPPY or NEW YEAR.">
+<meta name="claude:search" content="A New Year generative art animation. The year 2026 is a soft grey blur overrun by streaming white and grey blocks of code-like symbols and garbled glyphs that decode into English New Year words such as HAPPY and FIREWORKS, with sparks of yellow, bright green and purple on deep navy blue, in front of a hazy block-built city skyline with Taipei 101, above a crowd of tiny block people in muted colours. A 7 drops and knocks the 6 apart to make 2027, fine flowing-line fireworks burst out and the crowd cheers. Tap the numerals for more fireworks, swipe across them to part the blocks like water, type a wish and a block person in the crowd says it in a speech bubble, hear a sparkling generated music-box waltz and firework sounds, or replay the drop. The opening waits for a tap; a wish tints the whole scene for a few seconds by its mood and length, then it returns to blue, and can be saved as a portrait picture. Now and then a firework spells out 2027, HAPPY or NEW YEAR.">
 <meta name="description" content="點一下，看 7 把 6 砸下去，再寫一個願望給大家看。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="2027 砸下來了">
@@ -99,7 +99,7 @@ const GRAIN = 'uniform sampler2D noise;uniform vec2 jit;uniform float gs;float g
 
 // 背景：明亮的奶油底，幾團緩慢移動的噴砂柔光
 const pBg = program('attribute vec2 k;varying vec2 v;void main(){v=vec2(k.x*.5+.5,.5-k.y*.5);gl_Position=vec4(k,0.,1.);}',
-  GRAIN + `varying vec2 v;uniform vec2 res;uniform float t,yg,glow,cs;uniform vec2 cd;uniform vec4 keep;uniform sampler2D city;
+  GRAIN + `varying vec2 v;uniform vec2 res;uniform float t,yg,glow,cs;uniform vec2 cd;uniform vec3 hue,hue2;uniform float dye;uniform vec4 keep;uniform sampler2D city;
   float blob(vec2 p,vec2 c,float r){return smoothstep(r,0.,length(p-c));}
   void main(){
     float a=res.x/res.y;vec2 p=vec2((v.x-.5)*a,v.y);p+=.035*vec2(sin(p.y*5.+t*.21),cos(p.x*4.-t*.17));
@@ -120,9 +120,11 @@ const pBg = program('attribute vec2 k;varying vec2 v;void main(){v=vec2(k.x*.5+.
         w=mix(w,b.b>.62?vec3(.52,.53,.55):vec3(.86,.87,.89),on*mix(.45,.72,near));
         w=mix(c,w,step(f.x,.88)*step(f.y,.88)*.6+.4);c=mix(c,w,show*mix(.75,.95,near));}}
     float n=grain(vec2(0.)),m=grain(vec2(97.,41.)),q=grain(vec2(33.,201.));
-    c*=mix(vec3(.36,.55,1.24),vec3(.90,.97,1.12),smoothstep(.36,.72,c.g));   // 深藍夜色，亮的窗戶保持偏白
+    c*=mix(hue,hue2,smoothstep(.36,.72,c.g));   // 深藍夜色，亮的窗戶保持偏白
+    c/=1.+dye*.95*c;                                               // 染色時亮的地方收一點，不要刺眼
     c+=(n-.5)*.055;if(m>.965)c=mix(c,vec3(.80),.34);else if(m<.05)c=mix(c,vec3(.02),.55);else if(q>.965)c=mix(c,vec3(.50),.35);
     gl_FragColor=vec4(c,1.);}`, ['k']);
+const pWash = program('attribute vec2 k;void main(){gl_Position=vec4(k,0.,1.);}', 'precision mediump float;uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}', ['k']);      // 整片薄薄染色
 
 // 底色：每一格一團柔焦噴霧，疊起來就是失焦的數字
 const pSoft = program(PX + 'attribute vec4 a,b;varying vec2 q;varying vec4 c;void main(){q=a.zw*2.-1.;c=b;gl_Position=px(a.xy);}',
@@ -262,6 +264,20 @@ function ring(buf, store, head, cap, unit, list) {                    // 環狀�
 }
 const pushDots = l => { dHead = ring(bDot, dotData, dHead, ND, SD, l); }, pushLines = l => { lHead = ring(bLines, lineData, lHead, NL / 2, 16, l); };
 let shots = 0, T = 0, glow = 0;
+// 願望的顏色：開心是粉紅或黃、平靜是天空藍或綠、不開心是紫或棕，短句用前一個、長句用後一個；過一陣子慢慢回到深藍
+const NIGHT = [.36, .55, 1.24], HUES = {happy: [[4.9, 1.95, 3.2], [5.0, 3.75, .5]], calm: [[1.35, 3.5, 5.2], [.9, 2.7, 1.1]], sad: [[1.55, .72, 2.9], [1.95, 1.12, .58]]};      // 粉紅、黃｜天空藍、綠｜紫、棕
+let hue = [...NIGHT], dye = 0, mood = null, moodEnd = 0;
+const HAPPY = /開心|开心|快樂|快乐|高興|高兴|幸福|歡喜|喜歡|喜欢|喜悅|滿足|感謝|感恩|謝謝|愛|爱|熱戀|脫單|結婚|浪漫|甜|發財|发财|發大財|大發|有錢|暴富|中獎|頭獎|樂透|加薪|升職|成功|考上|上榜|錄取|畢業|實現|成真|旅行|旅遊|出國|好玩|好吃|好運|幸運|精彩|美好|美滿|順心|如意|恭喜|讚|棒|贏|笑|哈哈|嘻嘻|耶|無憂|无忧|不錯|慶祝|加油|期待|happy|joy|love|luck|rich|money|fun|smile|yay|great|best|wonderful|success|win\b|dream|travel|cheer|congrat|haha|lol|awesome|good/gi;
+const SAD = /難過|难过|難受|傷心|伤心|悲|心碎|失戀|分手|離婚|孤單|孤独|孤獨|寂寞|一個人|想哭|哭|眼淚|流淚|嗚嗚|QQ|累(?!積)|疲憊|疲倦|辛苦|壓力|压力|焦慮|憂鬱|憂慮|煩|烦|痛(?!快)|苦(?!瓜|茶)|生病|病(?!好了)|失眠|失業|失敗|失去|失望|絕望|離開|再見|想念|思念|後悔|遺憾|害怕|擔心|討厭|生氣|吵架|加班|戰爭|戰亂|災|窮|沒錢|慘|糟|倒楣|倒霉|崩潰|撐不下去|無聊|對不起|\bsad|lonely|alone|cry|tired|stress|pain|hurt|sick|\bill\b|miss you|sorry|broke|lost|\blose|fail|hate|angry|afraid|worry|worries|anxi|depress|war\b|bad\b/gi;
+const NOT = /(不|沒|没|無|无|別|别|勿|免|少|遠離|告別|擺脫|停止|戒掉|\bno|\bnot|n't|\bnever|\bwithout|\bless|\bstop)(要|再|會|会|有|用|想|必|需|太|很|那麼|這麼|是|能|得|了|讓|我|人|\s|more|be|so|any|feel)*$/i;
+// 「不開心」算不開心，「不要難過」「不用加班」算開心，「不要不開心」也算開心
+function feel(text) {
+  const hits = []; for (const [re, v] of [[HAPPY, 1], [SAD, -1]]) for (const m of text.matchAll(re)) { let head = text.slice(0, m.index), s = v, k; while ((k = head.match(NOT))) { s = -s; head = head.slice(0, k.index); } if (v > 0 && /^(不起來|不了|不起)/.test(text.slice(m.index + m[0].length))) s = -s; hits.push([m.index, s]); }
+  hits.sort((a, b) => a[0] - b[0]); const sum = hits.reduce((a, h) => a + h[1], 0) || (hits.length ? hits[hits.length - 1][1] : 0), size = [...text].reduce((a, c) => a + (c.codePointAt(0) < 256 ? .5 : 1), 0);
+  return [sum > 0 ? 'happy' : sum < 0 ? 'sad' : 'calm', size <= 6 ? 0 : 1];
+}
+function wear(text) { const [m, n] = feel(text); mood = HUES[m][n]; moodEnd = T + 9; }
+function tide(dt) { const on = mood && T < moodEnd, k = 1 - Math.exp(-dt / (on ? .7 : 2.2)), to = on ? mood : NIGHT; hue = hue.map((v, i) => v + (to[i] - v) * k); dye += ((on ? 1 : 0) - dye) * k; }
 // 從一點長出一根流線：方向每一步都由平滑雜訊的流場微調，相鄰的線會一起轉彎，像絲一樣
 function strand(l, x, y, ang, len, n, o) {
   const seed = rnd(); for (let i = 0; i < n; i++) { const s = i / n, a = ang + o.swirl * s ** 1.4 + (noise2(x * o.f + o.ox, y * o.f + o.oy) - .5) * o.bend * s, d = len / n, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d + d * s * s * .35;
@@ -448,7 +464,9 @@ function drawSays() {
 function drawCrowd(dt) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cc.width, cc.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const talk = says.map(k => k.p); for (const p of people) if (!talk.includes(p)) drawPerson(p, dt); for (const p of talk) drawPerson(p, dt);
-  ctx.setTransform(1.25, 0, 0, 1.25, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = speckPat; const top = (yG - 130) * dpr / 1.25; ctx.fillRect(0, top, cc.width, cc.height); ctx.globalCompositeOperation = 'source-over';
+  ctx.setTransform(1.25, 0, 0, 1.25, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = speckPat; const top = (yG - 130) * dpr / 1.25; ctx.fillRect(0, top, cc.width, cc.height);
+  if (dye > .01) { const m = Math.max(...hue); ctx.fillStyle = `rgba(${hue.map(v => Math.round(v / m * 215)).join()},${(.34 * dye).toFixed(3)})`; ctx.fillRect(0, top, cc.width, cc.height); }
+  ctx.globalCompositeOperation = 'source-over';
   if (says.length) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawSays(); }
 }
 
@@ -456,7 +474,7 @@ function drawCrowd(dt) {
 const DROP = 4.6, FALL = .44, SQUASH = .3; let t0 = 0, state = 'walk', landed = false, nextAuto = 0, taps = 0, shake = 0, struck = false, waiting = true, stage = null;
 function reset() {
   digits = [digit(2, 0), digit(0, 1), digit(2, 2)]; six = digit(6, 3); seven = digit(7, 3); seven.show = false;
-  t0 = T; state = 'walk'; landed = false; cheer = 0; stop = 0; debris = []; word = null; says.length = 0; bursts.length = 0; Sound.hush(); shut(); $('keep').hidden = true;
+  t0 = T; state = 'walk'; landed = false; cheer = 0; stop = 0; debris = []; word = null; says.length = 0; bursts.length = 0; moodEnd = 0; Sound.hush(); shut(); $('keep').hidden = true;
   $('again').classList.remove('on'); $('want').classList.remove('on'); tell(''); cv.setAttribute('aria-label', '2026，7 快要砸下來了，按 Enter 讓它馬上掉下來');
 }
 const tell = s => { if (s) $('tip').textContent = s; $('tip').classList.toggle('on', !!s); };
@@ -559,8 +577,8 @@ $('again').addEventListener('click', reset);
 let kept = '', keepTimer = 0, picURL = '';
 function offer(w) { kept = w; $('keep').hidden = false; clearTimeout(keepTimer); keepTimer = setTimeout(() => { $('keep').hidden = true; }, 15000); }
 function paint(text) {
-  const old = {digits, six, seven, word, says: says.splice(0), px: people.map(p => [p, p.px, p.y, p.vy]), n: people.length, bursts: bursts.length}, o = document.createElement('canvas'), c = o.getContext('2d');
-  try { stage = [540, 960, 2]; resize(); word = null; for (const d of [...digits, seven]) for (let i = 0; i < 40; i++) labels(d);
+  const old = {digits, six, seven, word, says: says.splice(0), px: people.map(p => [p, p.px, p.y, p.vy]), n: people.length, bursts: bursts.length, hue, dye}, o = document.createElement('canvas'), c = o.getContext('2d');
+  try { stage = [540, 960, 2]; resize(); word = null; { const [m, n] = feel(text); hue = HUES[m][n]; dye = 1; } for (const d of [...digits, seven]) for (let i = 0; i < 40; i++) labels(d);
     for (const [x, y, r] of [[120, 150, 150], [430, 120, 135], [280, 70, 80], [60, 330, 60], [490, 320, 70]]) { star(x, y, r, T - .75); star(x, y, r * .55, T - .6); } bursts.length = old.bursts;
     render(); drawCrowd(0); o.width = 1080; o.height = 1920; c.drawImage(cv, 0, 0); c.drawImage(cc, 0, 0); c.scale(2, 2);
     const all = [...text], len = l => l.reduce((a, k) => a + unit(k), 0), lines = [all]; if (len(all) > 8.2) { let cut = 1; while (len(all.slice(0, cut)) < len(all) / 2) cut++; const gap = [cut, cut - 1, cut + 1, cut - 2, cut + 2].find(i => all[i] === ' '); lines.splice(0, 1, all.slice(0, gap || cut), all.slice(gap ? gap + 1 : cut)); }
@@ -568,7 +586,7 @@ function paint(text) {
     lines.forEach((l, r) => { const w = len(l) * z + z * .6; c.fillStyle = '#ffe033'; c.fillRect(270 - w / 2, top + r * tall, w, tall + .5); }); const b = top + lines.length * tall; c.fillRect(255, b, 30, 9); c.fillRect(262, b + 9, 16, 9);
     c.fillStyle = '#000'; lines.forEach((l, r) => { let x = 270 - len(l) * z / 2; for (const k of l) { const w = unit(k) * z; c.fillText(k, x + w / 2, top + (r + .53) * tall); x += w; } });
     c.fillStyle = '#c4c5c8'; c.font = `700 15px ${SAYFONT}`; c.fillText('holmatcha221-alt.github.io/newyear2027', 270, 926); return o.toDataURL('image/jpeg', .9);
-  } finally { stage = null; resize(); digits = old.digits; six = old.six; seven = old.seven; [...digits, six, seven].forEach(d => { d.x = slotX(d.slot); }); word = old.word; says.push(...old.says); people = old.px.map(q => q[0]).slice(0, old.n); old.px.forEach(([p, x, y, v]) => { p.px = x; p.y = y; p.vy = v; p.vw = vw; }); crowdLayout(); render(); drawCrowd(0); }
+  } finally { stage = null; hue = old.hue; dye = old.dye; resize(); digits = old.digits; six = old.six; seven = old.seven; [...digits, six, seven].forEach(d => { d.x = slotX(d.slot); }); word = old.word; says.push(...old.says); people = old.px.map(q => q[0]).slice(0, old.n); old.px.forEach(([p, x, y, v]) => { p.px = x; p.y = y; p.vy = v; p.vw = vw; }); crowdLayout(); render(); drawCrowd(0); }
 }
 function closeCard() { if ($('card').hidden) return; $('card').hidden = true; $('pic').removeAttribute('src'); if (picURL) URL.revokeObjectURL(picURL); picURL = ''; $('want').focus({preventScroll: true}); }
 $('skip').addEventListener('click', () => { $('keep').hidden = true; }); $('close').addEventListener('click', closeCard); addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
@@ -581,7 +599,7 @@ $('want').addEventListener('click', () => { if (!$('wish').hidden) return shut()
 $('nope').addEventListener('click', shut);
 $('wish').addEventListener('submit', e => { e.preventDefault(); const w = clean($('words').value); if (!w) return $('words').focus();
   if (WISH_DB && !polite(w)) return note('換一句溫和一點的願望吧'); if (WISH_DB && performance.now() - Wall.sent < 8000) return note('休息幾秒再寫下一個');
-  shut(); if (state === 'party') { Wall.sent = performance.now(); speak(w); Wall.push(w); offer(w); } });
+  shut(); if (state === 'party') { Wall.sent = performance.now(); speak(w); wear(w); Wall.push(w); offer(w); } });
 $('wish').addEventListener('keydown', e => { if (e.key === 'Escape' && !e.isComposing) { shut(); $('want').focus(); } });
 // 預設有聲音：瀏覽器要等人碰過畫面才准出聲，所以第一次點、碰或按鍵時就開始
 // iPhone 靜音鍵：告訴系統這是「播放音樂」，就不會被靜音；舊版 iOS 改放一段無聲音檔達到同樣效果
@@ -632,11 +650,12 @@ function drawBoxes() {
 function render() {
   const step = calm ? 0 : Math.floor(T * 7); if (step !== jitT) { jitT = step; jit = [Math.floor(rnd() * 256) / 256, Math.floor(rnd() * 256) / 256]; }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noiseTex);
-  use(pBg); layout(quad, 2, [2]); common(pBg); gl.uniform1f(pBg.u.t, calm ? 1 : T); gl.uniform1f(pBg.u.yg, yG / vh); gl.uniform1f(pBg.u.glow, glow); gl.uniform1f(pBg.u.cs, cityS); gl.uniform2f(pBg.u.cd, cityW, cityH); gl.uniform4f(pBg.u.keep, slotX(0) - W / 2, yG - H, slotX(3) + W / 2, yG); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, cityTex); gl.uniform1i(pBg.u.city, 2); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  use(pBg); layout(quad, 2, [2]); common(pBg); gl.uniform1f(pBg.u.t, calm ? 1 : T); gl.uniform1f(pBg.u.yg, yG / vh); gl.uniform1f(pBg.u.glow, glow); gl.uniform1f(pBg.u.dye, dye); gl.uniform3f(pBg.u.hue, ...hue); gl.uniform3f(pBg.u.hue2, ...[.90, .97, 1.12].map((v, i) => mix(v, .82 + .3 * hue[i] / Math.max(...hue), dye))); gl.uniform1f(pBg.u.cs, cityS); gl.uniform2f(pBg.u.cd, cityW, cityH); gl.uniform4f(pBg.u.keep, slotX(0) - W / 2, yG - H, slotX(3) + W / 2, yG); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, cityTex); gl.uniform1i(pBg.u.city, 2); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   
   use(pSh); layout(quad, 2, [2]); common(pSh);
   for (const d of [...digits, six, seven]) { if (!d.show && !(d === seven && state === 'walk')) continue; const up = d === seven ? (landed ? 0 : 1) : clamp(-d.hop / H); gl.uniform4f(pSh.u.box, d.x + W * .07, yG + 3, W * .66 * d.sx * (1 - up * .3), R * .42); gl.uniform1f(pSh.u.a, d === seven && !landed ? d.near || 0 : .85 - up * .5); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   drawBoxes();
+  if (dye > .01) { gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); use(pWash); layout(quad, 2, [2]); const m = Math.max(...hue); gl.uniform3f(pWash.u.c, ...hue.map(v => mix(1, v / m, .28 * dye))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); }
   use(pDot); layout(bDot, SD, [4, 4, 4]); gl.uniform1f(pDot.u.t, T); gl.uniform1f(pDot.u.dpr, dpr); gl.drawArrays(gl.POINTS, 0, ND);
   if (T < lineEnd) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(pLine); layout(bLines, 8, [4, 4]); gl.uniform1f(pLine.u.t, T);
     for (const o of dpr > 1.3 ? [0, .5] : [0]) { gl.uniform2f(pLine.u.nud, o, o); gl.drawArrays(gl.LINES, 0, NL); } gl.disable(gl.BLEND); }
@@ -646,7 +665,7 @@ function render() {
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);                                       // 先排下一格：就算某一格出錯，畫面也會繼續跑
-  const dt = Math.min((now - last) / 1000 || 0, .05); last = now; T += dt; story(dt); render(); drawCrowd(dt);
+  const dt = Math.min((now - last) / 1000 || 0, .05); last = now; T += dt; story(dt); tide(dt); render(); drawCrowd(dt);
   const k = shake * 7, tr = k > .05 ? `translate(${uni(-k, k).toFixed(1)}px,${uni(-k * .4, k).toFixed(1)}px) scale(${(1 + .045 * shake).toFixed(4)})` : ''; cv.style.transform = cc.style.transform = tr;
 }
 T = 1; resize(); reset(); addEventListener('resize', resize); requestAnimationFrame(frame);
