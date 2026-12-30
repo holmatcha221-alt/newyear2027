@@ -47,7 +47,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #keep{position:fixed;left:0;right:0;margin:auto;width:max-content;top:max(64px,calc(env(safe-area-inset-top) + 48px));background:rgba(10,20,62,.6);padding:4px 6px}
 #card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;background:rgba(6,10,30,.94)}
 #pic{min-height:0;max-width:100%;max-height:calc(100% - 92px);-webkit-touch-callout:default}
-#hold{margin:0;font-size:14px;color:#a3a9c0}
+#hold{margin:0;min-height:20px;font-size:14px;color:#a3a9c0}
 #keep button,#card button,#card a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;color:#fff;font:inherit;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #card [hidden]{display:none}
 #go:focus-visible,#keep button:focus-visible,#card button:focus-visible,#card a:focus-visible{outline:2px solid #ffe033;outline-offset:-4px}
@@ -64,7 +64,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <button id="go" type="button">（點一下，迎接 2027）</button>
 <div id="keep" hidden><button id="make" type="button">（把願望存成圖片）</button><button id="skip" type="button">（不用）</button></div>
 <div id="bar"><button id="want" type="button">（寫願望）</button><button id="again" type="button">（再砸一次）</button><button id="sound" type="button" aria-label="聲音" aria-pressed="true">（<svg viewBox="2 3.4 22 17.2" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.7 5.5q6 6.5 0 13"/><path class="mute" d="M16.5 9l6 6m0-6l-6 6"/></svg>）</button></div>
-<div id="card" role="dialog" aria-modal="true" aria-label="願望圖片" hidden><img id="pic" alt=""><p id="hold"></p><div><a id="save" download="2027-wish.jpg">（儲存圖片）</a><button id="share" type="button">（分享）</button><button id="close" type="button">（關閉）</button></div></div>
+<div id="card" role="dialog" aria-modal="true" aria-label="願望圖片" hidden><img id="pic" alt=""><p id="hold"></p><div><a id="save" download="2027-wish.jpg">（儲存照片）</a><button id="share" type="button">（分享）</button><button id="close" type="button">（關閉）</button></div></div>
 <div id="err">這個瀏覽器不支援 WebGL，看不到這件作品。請換一個瀏覽器再試。</div>
 <script>
 {
@@ -121,8 +121,8 @@ const pBg = program('attribute vec2 k;varying vec2 v;void main(){v=vec2(k.x*.5+.
         w=mix(c,w,step(f.x,.88)*step(f.y,.88)*.6+.4);c=mix(c,w,show*mix(.75,.95,near));}}
     float n=grain(vec2(0.)),m=grain(vec2(97.,41.)),q=grain(vec2(33.,201.));
     c*=mix(hue,hue2,smoothstep(.36,.72,c.g));   // 深藍夜色，亮的窗戶保持偏白
-    c/=1.+dye*.95*c;                                               // 染色時亮的地方收一點，不要刺眼
-    c+=(n-.5)*.055;if(m>.965)c=mix(c,vec3(.80),.34);else if(m<.05)c=mix(c,vec3(.02),.55);else if(q>.965)c=mix(c,vec3(.50),.35);
+    c/=1.+dye*.95*c;c=mix(c,vec3(1.),dye*mix(.14,.30,smoothstep(40.,190.,k)));                                               // 染色時亮的地方收一點，再加進白色，變柔和；按鈕那一帶少加一點，字才清楚
+    c+=(n-.5)*.055;if(m>.965)c=mix(c,vec3(.80),.34);else if(m<.05)c=mix(c,vec3(.02),.55-.40*dye);else if(q>.965)c=mix(c,vec3(.50),.35);
     gl_FragColor=vec4(c,1.);}`, ['k']);
 const pWash = program('attribute vec2 k;void main(){gl_Position=vec4(k,0.,1.);}', 'precision mediump float;uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}', ['k']);      // 整片薄薄染色
 
@@ -423,7 +423,7 @@ const says = [], GARBLE = '#$%&@8X+?!=<>', footY = p => mix(yP + 12, vh - 66, p.
 const SAYFONT = '"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif', wides = new Map();                       // 每個字照實際寬度排，字距只留一點點
 const unit = k => { if (!wides.has(k)) { ctx.save(); ctx.font = `700 100px ${SAYFONT}`; wides.set(k, ctx.measureText(k).width / 100 * .8 + .03); ctx.restore(); } return wides.get(k); };
 function speak(text, others) {                                         // others：別人的願望，找不到空位就先不說
-  const z = clamp(vw * .042, 16, 20), all = [...text], wide = all.reduce((a, k) => a + unit(k), 0), max = Math.min(vw - 28, z * 15) / z; let lines = [all];
+  const z = clamp(vw * .034, 13, 16), all = [...text], wide = all.reduce((a, k) => a + unit(k), 0), max = Math.min(vw - 28, z * 15) / z; let lines = [all];
   if (wide > Math.min(max, 7.6)) { const cut = all.map((k, i) => i).slice(1).sort((a, b) => Math.abs(a - all.length / 2) - (all[a] === ' ' ? 3 : 0) - Math.abs(b - all.length / 2) + (all[b] === ' ' ? 3 : 0))[0]; lines = [all.slice(0, cut), all.slice(cut)]; }
   lines = lines.map(l => [...l.join('').trim()]); const w = Math.max(...lines.map(l => l.reduce((a, k) => a + unit(k), 0))) * z, h = lines.length * z;
   const roomy = p => { const u = clamp(Math.min(vw, vh) * .0082, 3.1, 5) * mix(.72, 1.25, p.depth) * p.big; return footY(p) - u * 13.6 - h > yG + 3; };                                  // 對話框要在數字下方
@@ -472,7 +472,7 @@ function drawCrowd(dt) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cc.width, cc.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const talk = says.map(k => k.p); for (const p of people) if (!talk.includes(p)) drawPerson(p, dt); for (const p of talk) drawPerson(p, dt);
   ctx.setTransform(1.25, 0, 0, 1.25, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = speckPat; const top = (yG - 130) * dpr / 1.25; ctx.fillRect(0, top, cc.width, cc.height);
-  if (dye > .01) { const m = Math.max(...hue); ctx.fillStyle = `rgba(${hue.map(v => Math.round(v / m * 215)).join()},${(.34 * dye).toFixed(3)})`; ctx.fillRect(0, top, cc.width, cc.height); }
+  if (dye > .01) { const m = Math.max(...hue); ctx.fillStyle = `rgba(${hue.map(v => Math.round(mix(v / m, 1, .35) * 232)).join()},${(.34 * dye).toFixed(3)})`; ctx.fillRect(0, top, cc.width, cc.height); }
   ctx.globalCompositeOperation = 'source-over';
   if (says.length) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawSays(); }
 }
@@ -597,10 +597,14 @@ function paint(text) {
 }
 function closeCard() { if ($('card').hidden) return; $('card').hidden = true; $('pic').removeAttribute('src'); if (picURL) URL.revokeObjectURL(picURL); picURL = ''; $('want').focus({preventScroll: true}); }
 $('skip').addEventListener('click', () => { $('keep').hidden = true; }); $('close').addEventListener('click', closeCard); addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
+// 一般網頁：連結自己就會下載；在 Claude 裡看預覽版時，改用它提供的下載功能
+let saver = null; if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { saver = d; }, () => {});
+async function keepFile(e, file) { const say = t => { $('hold').textContent = t; }; if (!saver) return say('圖片已下載'); e.preventDefault();
+  try { await saver.save({filename: file.name, data: file}); say('圖片已下載'); } catch (x) { say(x && x.code === 'declined' ? '沒有儲存，可以再按一次' : '這裡不能下載，請在圖片上按右鍵或長按儲存'); } }
 $('make').addEventListener('click', () => { $('keep').hidden = true; let src; try { src = paint(kept); } catch (e) { return note('圖片做不出來，可以改用截圖'); }
   const raw = atob(src.split(',')[1]), file = new File([Uint8Array.from(raw, k => k.charCodeAt(0))], '2027-wish.jpg', {type: 'image/jpeg'}); picURL = URL.createObjectURL(file); let can = false; try { can = !!navigator.canShare && navigator.canShare({files: [file]}); } catch (e) {}
-  $('pic').src = src; $('pic').alt = `2027 煙火和人群，上面寫著願望：${kept}`; $('save').href = picURL; $('save').hidden = !WISH_DB; $('share').hidden = !can; $('share').onclick = () => navigator.share({files: [file]}).catch(() => {});
-  $('hold').textContent = matchMedia('(pointer: coarse)').matches ? '長按圖片也可以儲存' : WISH_DB ? '' : '在圖片上按右鍵儲存'; $('card').hidden = false; ($('share').hidden ? $('close') : $('share')).focus({preventScroll: true}); });
+  $('pic').src = src; $('pic').alt = `2027 煙火和人群，上面寫著願望：${kept}`; $('save').href = picURL; $('save').onclick = e => keepFile(e, file); $('share').hidden = !can; $('share').onclick = () => navigator.share({files: [file]}).catch(() => {});
+  $('hold').textContent = matchMedia('(pointer: coarse)').matches ? '長按圖片也可以儲存' : ''; $('card').hidden = false; ($('share').hidden ? $('close') : $('share')).focus({preventScroll: true}); });
 function shut() { if ($('wish').hidden) return; $('words').blur(); $('wish').hidden = true; resize(); }
 $('want').addEventListener('click', () => { if (!$('wish').hidden) return shut(); tell(''); $('keep').hidden = true; $('wish').hidden = false; $('words').value = ''; $('words').focus(); });
 $('nope').addEventListener('click', shut);
@@ -662,7 +666,7 @@ function render() {
   use(pSh); layout(quad, 2, [2]); common(pSh);
   for (const d of [...digits, six, seven]) { if (!d.show && !(d === seven && state === 'walk')) continue; const up = d === seven ? (landed ? 0 : 1) : clamp(-d.hop / H); gl.uniform4f(pSh.u.box, d.x + W * .07, yG + 3, W * .66 * d.sx * (1 - up * .3), R * .42); gl.uniform1f(pSh.u.a, d === seven && !landed ? d.near || 0 : .85 - up * .5); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   drawBoxes();
-  if (dye > .01) { gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); use(pWash); layout(quad, 2, [2]); const m = Math.max(...hue); gl.uniform3f(pWash.u.c, ...hue.map(v => mix(1, v / m, .28 * dye))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); }
+  if (dye > .01) { gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); use(pWash); layout(quad, 2, [2]); const m = Math.max(...hue); gl.uniform3f(pWash.u.c, ...hue.map(v => mix(1, v / m, .20 * dye))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); }
   use(pDot); layout(bDot, SD, [4, 4, 4]); gl.uniform1f(pDot.u.t, T); gl.uniform1f(pDot.u.dpr, dpr); gl.drawArrays(gl.POINTS, 0, ND);
   if (T < lineEnd) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(pLine); layout(bLines, 8, [4, 4]); gl.uniform1f(pLine.u.t, T);
     for (const o of dpr > 1.3 ? [0, .5] : [0]) { gl.uniform2f(pLine.u.nud, o, o); gl.drawArrays(gl.LINES, 0, NL); } gl.disable(gl.BLEND); }
