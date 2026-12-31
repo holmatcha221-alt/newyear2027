@@ -477,7 +477,7 @@ function drawCrowd(dt) {
 }
 
 /* ── 劇情 ── */
-const DROP = 4.6, FALL = .44, SQUASH = .3; let t0 = 0, state = 'walk', landed = false, nextAuto = 0, taps = 0, shake = 0, struck = false, waiting = true, stage = null;
+const DROP = 4.6, FALL = .44, SQUASH = .22; let t0 = 0, state = 'walk', landed = false, nextAuto = 0, taps = 0, shake = 0, struck = false, waiting = true, stage = null;
 function reset() {
   digits = [digit(2, 0), digit(0, 1), digit(2, 2)]; six = digit(6, 3); seven = digit(7, 3); seven.show = false;
   t0 = T; state = 'walk'; landed = false; cheer = 0; stop = 0; debris = []; word = null; says.length = 0; bursts.length = 0; moodEnd = 0; Sound.hush(); shut(); $('keep').hidden = true;
@@ -490,11 +490,13 @@ function knock(b) { six.blocks = six.blocks.filter(k => { const y = (ROWS - k.r 
 // 從一點往外推開方塊，順便翻成新的字
 function ripple(d, x, y, f) { d.blocks.forEach(b => { const bx = d.x + (b.c + .5) * C - W / 2, by = yG - (ROWS - b.r - .5) * C, dx = bx - x, dy = by - y, l = Math.hypot(dx, dy) + C * .4, k = f * C * 60 * Math.exp(-l / (C * 7)); b.vx += dx / l * k; b.vy += dy / l * k; b.va += uni(-9, 9) * f; b.heat = Math.max(b.heat, 1.4 * Math.exp(-l / (C * 5))); }); }
 function land() {
-  landed = true; state = 'party'; t0 = T; knock(-1); six.show = false; seven.show = true; seven.bottom = 0; seven.q = -.2; seven.qv = 0; shake = calm ? 0 : 1; glow = 1; nextWord = T + 9;
-  digits.forEach((d, i) => { d.hv = -vh * (.28 + .16 * i); d.rv = uni(-1, 1) * (.7 + i * .5); d.q = -.05 * i; });
+  landed = true; state = 'party'; t0 = T; knock(-1); six.show = false; seven.show = true; seven.bottom = 0; seven.q = calm ? -.2 : 0; seven.qv = calm ? 0 : -12; shake = calm ? 0 : 1.7;      // 落地：整個 7 往下壓扁，再彈回來
+  if (!calm) for (const p of people) if (!p.y) p.vy = -uni(70, 150) * (1 - .6 * clamp(Math.abs(p.px - seven.x) / vw));      // 地面一震，大家都被彈起來
+  glow = 1; nextWord = T + 9;
+  digits.forEach((d, i) => { d.hv = -vh * (calm ? .28 + .16 * i : .36 + .22 * i); d.rv = uni(-1, 1) * (.7 + i * .5); d.q = -.05 * i; });
   const l = [];
   for (let i = 0; i < 520; i++) { const a = uni(0, 1) ** 1.6 * 1.2, v = uni(120, 560) * (vw < 620 ? .72 : 1), k = rnd() < .5 ? -1 : 1; l.push(seven.x + uni(-.5, .5) * W, yG - uni(0, C), k * v * Math.cos(a) * 1.5, -v * Math.sin(a) * 1.5, T + uni(0, .05), uni(.6, 1.4), uni(1.8, 5), 620, ...pick(DUST), 0); }
-  [...digits, seven].forEach(d => ripple(d, seven.x, yG, .5));
+  [...digits, seven].forEach(d => ripple(d, seven.x, yG, calm ? .5 : .75));
   pushDots(l);
   star(seven.x - W * .62, yG - R * .5, W * .4, T, WARM); star(seven.x + W * .55, yG - R * .8, W * .32, T + .04, DEEP);
   people.forEach(p => { const d = Math.abs(p.px - seven.x) / vw; p.vy = -vh * .085 * uni(1.6, 3) * (1.15 - d * .7); });
@@ -519,7 +521,7 @@ function labels(d) {
 }
 // 某一格現在該顯示什麼：還沒輪到 → 不處理；剛開始 → 亂碼；之後 → 字母
 const letter = v => { const g = T - v.tag.t - v.i * .08; return g < 0 ? -1 : g < .3 || v.tag.life - (T - v.tag.t) < .25 ? Math.floor(hash(v.i * 13, Math.floor(T * 14)) * NW) : v.tile; };
-const spring = (d, dt) => { d.qv += (-260 * d.q - 11 * d.qv) * dt; d.q += d.qv * dt; d.hv += vh * 3.4 * dt; d.hop += d.hv * dt; if (d.hop > 0) { if (d.hv > vh * .15) { d.q -= d.hv / vh * .16; d.hv *= -.28; } else d.hv = 0; d.hop = 0; } d.rv += (-120 * d.rot - 7 * d.rv) * dt; d.rot += d.rv * dt * (calm ? 0 : .06); d.sy = 1 + d.q; d.sx = 1 - d.q * .5;
+const spring = (d, dt) => { const big = d === seven && T - t0 < 1.4 && !calm; d.qv += (big ? -170 * d.q - 9 * d.qv : -260 * d.q - 11 * d.qv) * dt; d.q = Math.max(-.62, d.q + d.qv * dt); d.hv += vh * 3.4 * dt; d.hop += d.hv * dt; if (d.hop > 0) { if (d.hv > vh * .15) { d.q -= d.hv / vh * .16; d.hv *= -.28; } else d.hv = 0; d.hop = 0; } d.rv += (-120 * d.rot - 7 * d.rv) * dt; d.rot += d.rv * dt * (calm ? 0 : .06); d.sy = 1 + d.q; d.sx = 1 - d.q * (big ? .72 : .5);
   for (const b of d.blocks) { b.vx += (-190 * b.ox - 13 * b.vx) * dt; b.vy += (-190 * b.oy - 13 * b.vy) * dt; b.va += (-150 * b.a - 11 * b.va) * dt; b.heat *= Math.exp(-dt * 1.6); b.ox += b.vx * dt; b.oy += b.vy * dt; b.a += b.va * dt; if (calm) b.a = 0;
   } };
 // 水面：每個小方格有自己的位移，被手指撥開後，靠鄰格牽動和微弱的回復力慢慢流回來
@@ -545,8 +547,8 @@ function story(dt) {
     seven.near = near * .5;
   }
   if (state === 'fall') { const f = T - t0, top = H * .95; stop = 1; if (!struck && f >= FALL - Sound.lag()) { struck = true; Sound.smash(); }                 // 一碰到 6、方塊開始碎就出聲
-    if (f < FALL) { const q = f / FALL; seven.bottom = mix(yG + 30, top, q * q); seven.sy = 1.12; seven.sx = .93; if (!calm && rnd() < .9) { const l = []; for (let i = 0; i < 16; i++) l.push(seven.x + uni(-.5, .5) * W, yG - seven.bottom - uni(.1, .95) * H, 0, uni(-30, 30), T, uni(.25, .6), uni(1.6, 4), 0, ...pick(DUST), 0); pushDots(l); } }
-    else { const q = clamp((f - FALL) / SQUASH), b = mix(top, 0, q); seven.bottom = b; seven.sy = 1 + .1 * (1 - q) - .06 * q; six.sy = 1 - .16 * q; six.sx = 1 + .12 * q; six.rot = 0; knock(b); if (q >= 1) land(); }
+    if (f < FALL) { const q = f / FALL; seven.bottom = mix(yG + 30, top, calm ? q * q : q ** 2.8); seven.sy = 1.08 + (calm ? .04 : .24 * q * q); seven.sx = 1 - (calm ? .07 : .05 + .11 * q * q); if (!calm && rnd() < .9) { const l = []; for (let i = 0; i < 16; i++) l.push(seven.x + uni(-.5, .5) * W, yG - seven.bottom - uni(.1, .95) * H, 0, uni(-30, 30), T, uni(.25, .6), uni(1.6, 4), 0, ...pick(DUST), 0); pushDots(l); } }
+    else { const q = clamp((f - FALL) / SQUASH), b = mix(top, 0, q); seven.bottom = b; seven.sy = 1 + (calm ? .1 : .32) * (1 - q); seven.sx = 1 - (calm ? .07 : .16) * (1 - q); six.sy = 1 - (calm ? .16 : .5) * q; six.sx = 1 + (calm ? .12 : .34) * q; six.rot = 0; knock(b); if (q >= 1) land(); }
     seven.near = .5 + .5 * clamp(f / FALL);
   }
   if (state === 'party' && !calm && !word && $('wish').hidden && T > nextWord) { spell(['2027', 'HAPPY', 'NEW YEAR'][wordN % 3], 3.4); cheer = Math.max(cheer, .9); }
