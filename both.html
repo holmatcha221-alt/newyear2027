@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2027 砸下來了・作品與程式碼</title>
+<meta name="description" content="上面是「2027 砸下來了」，下面是它的程式碼，一行一行自己跑出來。">
+<style>
+html,body{margin:0;height:100%;background:#0a0f2b;overflow:hidden}
+body{display:grid;grid-template-rows:minmax(0,70fr) minmax(0,30fr);height:100vh;height:100dvh}
+iframe{display:block;width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<iframe id="art" title="2027 砸下來了" allow="autoplay"></iframe>
+<iframe src="code.html" title="程式碼" tabindex="-1"></iframe>
+<script>document.getElementById('art').src = './' + (location.hash === '#me' ? '#me' : '');      // #me：站主自己開，不列入人數</script>
+</body>
+</html>
